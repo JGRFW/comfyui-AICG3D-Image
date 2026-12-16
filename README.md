@@ -37,19 +37,19 @@ Krea2-K2MJ Aicg加载器 ──模型包──▶ Krea2-K2MJ 提示词与尺寸 
 
 | 编号 | 名称 | 启用 LoRA 与强度 |
 | --- | --- | --- |
-| 01 | 人像写真·电影感 | realism-V2 0.80 / 风情万种-人像 0.45 / 风格滤镜 0.40 / 影视柔光 0.40 / Afterlight 0.35 |
+| 01 | 人像写真·MJ电影感 | realism-V2 0.80 / 风情万种-人像 0.45 / MJ风格滤镜 0.40 / 影视柔光 0.40 / Afterlight 0.35 |
 | 02 | 风情万种·唯美氛围 | 风情万种-人像 0.65 / 风情万种-风格 0.55 / 天魔-身材 0.40 / 影视柔光 0.45 / 拒答抑制 0.50 |
-| 03 | 通用质感·大师摄影 | krea2_10000 0.55 / 纹理 texture 0.55 / 风格滤镜 0.70 / Afterlight 0.50 / 影视柔光 0.50 |
-| 04 | 赛博朋克·霓虹雨夜 | plasmoid 0.60 / GLOW 0.50 / 风格滤镜 0.55 / 影视柔光 0.40 / 纹理 0.40 |
+| 03 | MJ美学·通用质感 | krea2_10000 0.55 / 纹理 texture 0.55 / MJ风格滤镜 0.70 / Afterlight 0.50 / 影视柔光 0.50 |
+| 04 | 赛博朋克·霓虹雨夜 | plasmoid 0.60 / GLOW 0.50 / MJ风格滤镜 0.55 / 影视柔光 0.40 / 纹理 0.40 |
 | 05 | 复古胶片·极光旧梦 | 极光旧梦 rank128 1.15 / Afterlight 0.35 / 影视柔光 0.35 / 纹理 0.30 |
 | 06 | 复古动漫·赛璐璐 | retroanime 1.00 / Afterlight 0.30 / 影视柔光 0.30 |
 | 07 | 动物世界·自然摄影 | realism-V2 0.85 / 纹理 0.55 / Afterlight 0.45 / GLOW 0.35 |
-| 08 | 机器人机甲·科幻概念 | plasmoid 0.50 / GLOW 0.50 / 风格滤镜 0.55 / 纹理 0.50 / 影视柔光 0.35 |
+| 08 | 机器人机甲·科幻概念 | plasmoid 0.50 / GLOW 0.50 / MJ风格滤镜 0.55 / 纹理 0.50 / 影视柔光 0.35 |
 | 09 | 青蓝水彩·治愈插画 | coolblue 0.95 / warmpastel 0.40 / Afterlight 0.30 |
 | 10 | 商业产品·静物大片 | realism-V2 0.75 / Afterlight 0.50 / GLOW 0.45 / 纹理 0.50 / 影视柔光 0.40 |
-| 11 | 粉彩童话·治愈插画 | warmpastel 0.80 / Afterlight 0.35 / 风格滤镜 0.30 |
-| 12 | 紫色潮流·平面海报 | Purple_Graphics 0.85 / Afterlight 0.40 / 风格滤镜 0.35 |
-| 13 | 幻想巨构·天空之城 | RebelMidjourney 0.55 / Afterlight 0.45 / 风格滤镜 0.40 / 影视柔光 0.40 |
+| 11 | 粉彩童话·治愈插画 | warmpastel 0.80 / Afterlight 0.35 / MJ风格滤镜 0.30 |
+| 12 | 紫色潮流·平面海报 | Purple_Graphics 0.85 / Afterlight 0.40 / MJ风格滤镜 0.35 |
+| 13 | MJ原生·天空之城 | RebelMidjourney 0.55 / Afterlight 0.45 / MJ风格滤镜 0.40 / 影视柔光 0.40 |
 
 预设里写的是 LoRA 文件名，**必须和你本机 `models\loras\` 下的实际路径一致**；缺文件的那一路会自动跳过（不报错），其余照常套用。改路径或改强度都在 `web/js/k2mj.js` 顶部的 `K2_LORAS` 与 `LOADER_PRESETS` 两张表里。
 
