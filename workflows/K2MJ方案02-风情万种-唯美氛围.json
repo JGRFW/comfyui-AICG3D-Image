@@ -1,0 +1,264 @@
+{
+  "last_node_id": 5,
+  "last_link_id": 3,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "AICG3D_K2MJ_ModelLoader",
+      "pos": [
+        80,
+        300
+      ],
+      "size": [
+        430,
+        540
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "模型包",
+          "type": "K2MJ_MODEL",
+          "links": [
+            1
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "AICG3D_K2MJ_ModelLoader",
+        "k2mjLoraRows": 6
+      },
+      "widgets_values": [
+        "Krea2\\Krea2-kreamania_v2_fp8.safetensors",
+        "default",
+        "Krea2\\qwen3vl_4b_fp8_scaled.safetensors",
+        "krea2",
+        "Wan2_1_VAE_bf16.safetensors",
+        "Krea2\\loras\\krea2-Cc风情万种-人像.safetensors",
+        0.65,
+        true,
+        "Krea2\\loras\\krea2-Cc风情万种-风格.safetensors",
+        0.55,
+        true,
+        "Krea2\\loras\\krea2-Cc-天魔-身材.safetensors",
+        0.4,
+        true,
+        "Krea2\\loras\\krea2-Cc-MJ-影视柔光.safetensors",
+        0.45,
+        true,
+        "Krea2\\loras\\Krea2_TextFusion_Refusal_Reduction.safetensors",
+        0.5,
+        true,
+        "无",
+        1.0,
+        false,
+        "无",
+        1.0,
+        false,
+        "无",
+        1.0,
+        false,
+        "无",
+        1.0,
+        false
+      ]
+    },
+    {
+      "id": 2,
+      "type": "AICG3D_K2MJ_Prompt",
+      "pos": [
+        560,
+        300
+      ],
+      "size": [
+        430,
+        560
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "模型包",
+          "type": "K2MJ_MODEL",
+          "link": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "渲染管线",
+          "type": "K2MJ_PIPE",
+          "links": [
+            2
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "AICG3D_K2MJ_Prompt"
+      },
+      "widgets_values": [
+        "妩媚动人的东方女性全身写真，身着酒红色丝绒高开叉长裙，身姿曼妙曲线优美，慵懒倚坐在复古欧式沙发旁，一手轻抚锁骨，回眸看向镜头，眼神迷离而自信。昏暗的复古酒店房间，丝绒窗帘半掩，落地灯投下温暖琥珀色光晕，空气中有细微浮尘。35mm 电影镜头，柔和顶光与侧逆光交织，细腻肌肤质感，丝绸与丝绒光泽分明，港风电影色调，高级暧昧氛围感，极致细节，8K 超清。",
+        "",
+        "1080p",
+        "3:4 竖版",
+        1024,
+        1024,
+        1,
+        "均衡(推荐)"
+      ]
+    },
+    {
+      "id": 3,
+      "type": "AICG3D_K2MJ_Sampler",
+      "pos": [
+        1040,
+        300
+      ],
+      "size": [
+        330,
+        520
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "渲染管线",
+          "type": "K2MJ_PIPE",
+          "link": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "图像",
+          "type": "IMAGE",
+          "links": [
+            3
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "AICG3D_K2MJ_Sampler"
+      },
+      "widgets_values": [
+        620202,
+        "randomize",
+        10,
+        1.0,
+        "heunpp2",
+        "simple",
+        1.0,
+        "开启",
+        0,
+        10000,
+        "关闭",
+        "关闭",
+        2,
+        "关闭"
+      ]
+    },
+    {
+      "id": 4,
+      "type": "SaveImage",
+      "pos": [
+        1420,
+        300
+      ],
+      "size": [
+        430,
+        500
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "图片",
+          "name": "images",
+          "type": "IMAGE",
+          "link": 3
+        },
+        {
+          "label": "文件名前缀",
+          "localized_name": "文件名前缀",
+          "name": "filename_prefix",
+          "type": "STRING",
+          "widget": {
+            "name": "filename_prefix"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "images",
+          "name": "images",
+          "type": "IMAGE",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "SaveImage"
+      },
+      "widgets_values": [
+        "K2MJ-02-Charm"
+      ]
+    },
+    {
+      "id": 5,
+      "type": "MarkdownNote",
+      "pos": [
+        80,
+        -40
+      ],
+      "size": [
+        930,
+        300
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {},
+      "widgets_values": [
+        "风情万种·女性氛围写真（人像+风格+身材三件套）\n\n- Cc风情万种-人像：0.65\n- Cc风情万种-风格：0.55\n- Cc-天魔-身材：0.40（觉得夸张可降到 0.25）\n- Cc-MJ-影视柔光：0.45\n- TextFusion 拒答抑制：0.50（提高提示词服从度）\n\n画面：1080p · 3:4 竖版｜heunpp2 + simple · 10 步 · CFG 1.0\n用法：直接运行；提示词按需替换人物服饰与场景描述。\n\n（模型/编码器/VAE 已固定为 本机 Krea2 套件；开关按需点开/关闭对应 LoRA 即可）"
+      ]
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      2,
+      0,
+      "K2MJ_MODEL"
+    ],
+    [
+      2,
+      2,
+      0,
+      3,
+      0,
+      "K2MJ_PIPE"
+    ],
+    [
+      3,
+      3,
+      0,
+      4,
+      0,
+      "IMAGE"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {},
+  "version": 0.4
+}

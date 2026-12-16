@@ -1,0 +1,83 @@
+AICG3D 免费使用许可 1.0
+AICG3D Free-Use License v1.0
+
+Copyright (C) 2026 JGRFW
+https://github.com/JGRFW
+
+────────────────────────────────────────
+
+【中文正文】
+
+一、版权归属
+
+本插件（comfyui-AICG3D-K2MJ，含全部 Python 代码、前端脚本、节点界面、
+内置工作流模板、预设风格配置与文档）的著作权及相关知识产权，
+全部归作者 JGRFW 所有，并受著作权法及国际版权公约保护。
+
+二、允许的行为（免费）
+
+1. 免费下载、安装、运行本插件。
+2. 免费用于个人创作、学习、研究、教学演示。
+3. 在不收取任何费用的前提下，原样转发、转载、分享本插件的原始压缩包或原始仓库链接。
+4. 阅读、学习本插件源码，并可为个人使用而修改本机副本。
+
+三、禁止的行为
+
+1. 禁止销售本插件，或以任何形式收费分发（含付费网盘、付费下载、
+   付费社群、付费课程附赠、会员专享等）。
+2. 禁止商业使用：不得将本插件或其代码、节点、界面、内置工作流模板、
+   预设配置，整体或部分地用于任何以营利为目的的产品、服务、项目交付，
+   不得捆绑进商业软件、商业代运营、商业出图服务中销售。
+3. 禁止移除、遮挡、篡改本文件或源码中的版权声明与作者署名。
+4. 禁止将本插件改名后冒充原创发布，或声称由他人开发。
+
+四、作品归属（明确排除）
+
+使用本插件生成的图像、图片等内容成果，其权利归使用者本人所有，
+不属于本许可限制范围，使用者可自由使用、发布。
+本许可限制的只是「插件本身」，不限制「用插件做出来的图」。
+
+五、第三方组件与模型
+
+1. 本插件运行于 ComfyUI，复用其官方节点逻辑，ComfyUI 遵循其自身许可。
+2. 「超分放大」功能在运行时调用 AICG3D-VOSR2 插件，该插件遵循其自身许可，
+   本仓库不包含其代码与模型权重。
+3. 本插件不包含任何模型权重。Krea2 主模型、CLIP 文本编码器、VAE、
+   各类 LoRA 均由使用者自行获取，其使用须遵守各自模型页面上的许可条款。
+4. 本插件与 Krea AI、Midjourney 及其关联公司无任何隶属、合作或背书关系，
+   文中出现的产品与模型名称仅用于说明兼容性。
+
+六、免责声明
+
+本插件按「现状」提供，不附带任何明示或默示的担保。
+因使用或无法使用本插件造成的任何直接或间接损失，作者不承担责任。
+
+七、许可终止
+
+违反上述任一条款，本许可对违反者自动终止，须立即停止使用并删除全部副本。
+
+────────────────────────────────────────
+
+【English Summary】
+
+Copyright (C) 2026 JGRFW. All rights reserved.
+
+This plugin (comfyui-AICG3D-K2MJ) is FREE to use, but NOT free to sell.
+
+You MAY: download, install, run, use for personal / educational / research
+purposes, and redistribute the unmodified package for free with this license
+and copyright notice kept intact.
+
+You MAY NOT: sell, resell, rent, paywall, bundle into commercial products or
+paid services, or use any part of this plugin (code, nodes, UI, built-in
+workflow templates, preset configurations) for commercial purposes; remove or
+alter the copyright notice; rename and claim authorship.
+
+Images generated WITH this plugin belong to the user who generated them and are
+NOT restricted by this license.
+
+This plugin contains NO model weights. All models and LoRAs are obtained by the
+user and governed by their own licenses.
+
+Provided "AS IS", without warranty of any kind. This license terminates
+automatically upon any violation.

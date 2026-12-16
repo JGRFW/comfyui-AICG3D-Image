@@ -1,0 +1,243 @@
+{
+  "last_node_id": 4,
+  "last_link_id": 3,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "AICG3D_K2MJ_ModelLoader",
+      "pos": [
+        80,
+        300
+      ],
+      "size": [
+        350,
+        520
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "模型包",
+          "type": "K2MJ_MODEL",
+          "links": [
+            1
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "AICG3D_K2MJ_ModelLoader",
+        "k2mjLoraRows": 5
+      },
+      "widgets_values": [
+        "Krea2\\Krea2-kreamania_v2_fp8.safetensors",
+        "default",
+        "Krea2\\qwen3vl_4b_fp8_scaled.safetensors",
+        "krea2",
+        "Wan2_1_VAE_bf16.safetensors",
+        "Krea2\\loras\\krea2_10000.safetensors",
+        0.6,
+        true,
+        "Krea2\\loras\\krea2小志_xm_k20_texture.safetensors",
+        0.6,
+        true,
+        "Krea2\\loras\\krea2-Cc-MJ-风格滤镜.safetensors",
+        0.7,
+        true,
+        "Krea2\\loras\\K2-MJ美学增强Afterlight_v1.safetensors",
+        0.5,
+        true,
+        "Krea2\\loras\\krea2-Cc-MJ-影视柔光.safetensors",
+        0.6,
+        true,
+        "无",
+        1.0,
+        false,
+        "无",
+        1.0,
+        false,
+        "无",
+        1.0,
+        false,
+        "无",
+        1.0,
+        false
+      ]
+    },
+    {
+      "id": 2,
+      "type": "AICG3D_K2MJ_Prompt",
+      "pos": [
+        500,
+        300
+      ],
+      "size": [
+        430,
+        560
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "模型包",
+          "type": "K2MJ_MODEL",
+          "link": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "渲染管线",
+          "type": "K2MJ_PIPE",
+          "links": [
+            2
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "AICG3D_K2MJ_Prompt"
+      },
+      "widgets_values": [
+        "古风帅哥，笔触，线条清晰，明暗对比，超高清，垂坠感，高级感，面部特写，最高画质，灰色长发，精美抹额，发丝蓬松，邪魅，狭长的双眼，极致妖孽的容貌，极致清冷感，精美繁复华丽装饰，华丽装饰，精美配饰，绝美眼睛，阴森，细节五官。丰富细节，微距镜头，面部阴影，面部聚焦，丰富的细节，凌乱发丝拂面，高质量，写实逼真，细腻肌理，仰拍视角，看向镜头， 身着银白色暗纹织锦长袍，衣摆和袖口为黑色薄纱，绣有银色云纹，垂坠着多层银质流苏与黑色丝线编成的提花缎飘带。外搭一件深黑色天鹅绒披风，边缘镶有黑色貂毛。腰缠墨玉镶银腰带，右手轻抚唇边，姿态慵懒，十指修长骨节分明。背景为黑色石壁，壁上嵌入许多燃烧着淡金色火焰的滚吧，光影摇曳，冷光冷色调，动态光影，以颗粒噪点增强质感，冷光勾勒面部轮廓，发丝在暗调中泛微光，营造神秘肃杀又暗含破碎感的独特氛围，",
+        "",
+        "1080p",
+        "1:1 方形",
+        1024,
+        1024,
+        1,
+        "均衡(推荐)"
+      ]
+    },
+    {
+      "id": 3,
+      "type": "AICG3D_K2MJ_Sampler",
+      "pos": [
+        1010,
+        300
+      ],
+      "size": [
+        330,
+        500
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "渲染管线",
+          "type": "K2MJ_PIPE",
+          "link": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "图像",
+          "type": "IMAGE",
+          "links": [
+            3
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "AICG3D_K2MJ_Sampler"
+      },
+      "widgets_values": [
+        0,
+        "randomize",
+        10,
+        1.0,
+        "heunpp2",
+        "simple",
+        1.0,
+        "开启",
+        0,
+        10000,
+        "关闭",
+        "关闭",
+        2,
+        "关闭"
+      ]
+    },
+    {
+      "id": 4,
+      "type": "SaveImage",
+      "pos": [
+        1410,
+        300
+      ],
+      "size": [
+        430,
+        500
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "图片",
+          "name": "images",
+          "type": "IMAGE",
+          "link": 3
+        },
+        {
+          "label": "文件名前缀",
+          "localized_name": "文件名前缀",
+          "name": "filename_prefix",
+          "type": "STRING",
+          "widget": {
+            "name": "filename_prefix"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "images",
+          "name": "images",
+          "type": "IMAGE",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "SaveImage"
+      },
+      "widgets_values": [
+        "K2MJ"
+      ]
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      2,
+      0,
+      "K2MJ_MODEL"
+    ],
+    [
+      2,
+      2,
+      0,
+      3,
+      0,
+      "K2MJ_PIPE"
+    ],
+    [
+      3,
+      3,
+      0,
+      4,
+      0,
+      "IMAGE"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {},
+  "version": 0.4
+}

@@ -1,0 +1,264 @@
+{
+  "last_node_id": 5,
+  "last_link_id": 3,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "AICG3D_K2MJ_ModelLoader",
+      "pos": [
+        80,
+        300
+      ],
+      "size": [
+        430,
+        540
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "模型包",
+          "type": "K2MJ_MODEL",
+          "links": [
+            1
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "AICG3D_K2MJ_ModelLoader",
+        "k2mjLoraRows": 5
+      },
+      "widgets_values": [
+        "Krea2\\Krea2-kreamania_v2_fp8.safetensors",
+        "default",
+        "Krea2\\qwen3vl_4b_fp8_scaled.safetensors",
+        "krea2",
+        "Wan2_1_VAE_bf16.safetensors",
+        "Krea2\\loras\\Krea2-realism-V2.safetensors",
+        0.85,
+        true,
+        "Krea2\\loras\\krea2_xm_k20_texture.safetensors",
+        0.55,
+        true,
+        "Krea2\\loras\\K2-MJ美学增强Afterlight_v1.safetensors",
+        0.45,
+        true,
+        "Krea2\\loras\\GLOWk2_epoch_4.safetensors",
+        0.35,
+        true,
+        "无",
+        1.0,
+        false,
+        "无",
+        1.0,
+        false,
+        "无",
+        1.0,
+        false,
+        "无",
+        1.0,
+        false,
+        "无",
+        1.0,
+        false
+      ]
+    },
+    {
+      "id": 2,
+      "type": "AICG3D_K2MJ_Prompt",
+      "pos": [
+        560,
+        300
+      ],
+      "size": [
+        430,
+        560
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "模型包",
+          "type": "K2MJ_MODEL",
+          "link": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "渲染管线",
+          "type": "K2MJ_PIPE",
+          "links": [
+            2
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "AICG3D_K2MJ_Prompt"
+      },
+      "widgets_values": [
+        "一只成年雪豹站在高原雪山的岩石上，身姿矫健，目光锐利地望向镜头，厚实浓密的灰白色毛发上布满黑色玫瑰斑纹，毛发根根分明，长尾自然垂落。清晨第一缕金色阳光侧逆光照射，在毛发边缘勾勒出温暖轮廓光，背景是虚化的冷蓝色雪山与稀薄晨雾。600mm 长焦镜头，浅景深，国家地理野生动物摄影，自然纪录片质感，极致毛发与眼神光细节，8K 超清。",
+        "",
+        "1080p",
+        "4:3 横版",
+        1024,
+        1024,
+        1,
+        "细节增强"
+      ]
+    },
+    {
+      "id": 3,
+      "type": "AICG3D_K2MJ_Sampler",
+      "pos": [
+        1040,
+        300
+      ],
+      "size": [
+        330,
+        520
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "渲染管线",
+          "type": "K2MJ_PIPE",
+          "link": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "图像",
+          "type": "IMAGE",
+          "links": [
+            3
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "AICG3D_K2MJ_Sampler"
+      },
+      "widgets_values": [
+        670707,
+        "randomize",
+        10,
+        1.0,
+        "dpmpp_2m_sde",
+        "simple",
+        1.0,
+        "开启",
+        0,
+        10000,
+        "关闭",
+        "关闭",
+        2,
+        "关闭"
+      ]
+    },
+    {
+      "id": 4,
+      "type": "SaveImage",
+      "pos": [
+        1420,
+        300
+      ],
+      "size": [
+        430,
+        500
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "图片",
+          "name": "images",
+          "type": "IMAGE",
+          "link": 3
+        },
+        {
+          "label": "文件名前缀",
+          "localized_name": "文件名前缀",
+          "name": "filename_prefix",
+          "type": "STRING",
+          "widget": {
+            "name": "filename_prefix"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "images",
+          "name": "images",
+          "type": "IMAGE",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "SaveImage"
+      },
+      "widgets_values": [
+        "K2MJ-07-Wildlife"
+      ]
+    },
+    {
+      "id": 5,
+      "type": "MarkdownNote",
+      "pos": [
+        80,
+        -40
+      ],
+      "size": [
+        930,
+        300
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {},
+      "widgets_values": [
+        "动物世界·国家地理级自然摄影\n\n- Krea2-realism-V2：0.85（真实毛发与眼神光）\n- krea2_xm_k20_texture：0.55（毛发/羽毛/皮毛纹理）\n- K2-MJ美学增强Afterlight：0.45\n- GLOWk2：0.35（晨光/逆光轮廓光）\n\n画面：1080p · 4:3 横版｜dpmpp_2m_sde + simple · 10 步 · CFG 1.0 · 条件重平衡=细节增强\n用法：直接运行；把动物和场景换成你想要的物种与栖息地描述即可。\n\n（模型/编码器/VAE 已固定为 本机 Krea2 套件；开关按需点开/关闭对应 LoRA 即可）"
+      ]
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      2,
+      0,
+      "K2MJ_MODEL"
+    ],
+    [
+      2,
+      2,
+      0,
+      3,
+      0,
+      "K2MJ_PIPE"
+    ],
+    [
+      3,
+      3,
+      0,
+      4,
+      0,
+      "IMAGE"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {},
+  "version": 0.4
+}

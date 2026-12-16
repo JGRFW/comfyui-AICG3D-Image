@@ -1,0 +1,264 @@
+{
+  "last_node_id": 5,
+  "last_link_id": 3,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "AICG3D_K2MJ_ModelLoader",
+      "pos": [
+        80,
+        300
+      ],
+      "size": [
+        430,
+        540
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "模型包",
+          "type": "K2MJ_MODEL",
+          "links": [
+            1
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "AICG3D_K2MJ_ModelLoader",
+        "k2mjLoraRows": 6
+      },
+      "widgets_values": [
+        "Krea2\\Krea2-kreamania_v2_fp8.safetensors",
+        "default",
+        "Krea2\\qwen3vl_4b_fp8_scaled.safetensors",
+        "krea2",
+        "Wan2_1_VAE_bf16.safetensors",
+        "Krea2\\loras\\krea2_plasmoid.safetensors",
+        0.6,
+        true,
+        "Krea2\\loras\\GLOWk2_epoch_4.safetensors",
+        0.5,
+        true,
+        "Krea2\\loras\\krea2-Cc-MJ-风格滤镜.safetensors",
+        0.55,
+        true,
+        "Krea2\\loras\\krea2-Cc-MJ-影视柔光.safetensors",
+        0.4,
+        true,
+        "Krea2\\loras\\krea2_xm_k20_texture.safetensors",
+        0.4,
+        true,
+        "无",
+        1.0,
+        false,
+        "无",
+        1.0,
+        false,
+        "无",
+        1.0,
+        false,
+        "无",
+        1.0,
+        false
+      ]
+    },
+    {
+      "id": 2,
+      "type": "AICG3D_K2MJ_Prompt",
+      "pos": [
+        560,
+        300
+      ],
+      "size": [
+        430,
+        560
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "模型包",
+          "type": "K2MJ_MODEL",
+          "link": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "渲染管线",
+          "type": "K2MJ_PIPE",
+          "links": [
+            2
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "AICG3D_K2MJ_Prompt"
+      },
+      "widgets_values": [
+        "赛博朋克未来都市的雨夜，霓虹灯牌密布的高楼街道，湿漉漉的地面倒映着蓝紫色与粉红色灯光，一位身穿透明雨衣的银发少女站在街角，身旁悬浮着全息广告与机械无人机。低机位广角仰拍，雨滴凝固在光影中，蒸汽从排水口升腾，电影级光影，ethereal shimmering light style，极致细节，史诗级科幻电影画面，8K 超清。",
+        "",
+        "1080p",
+        "16:9 横屏",
+        1024,
+        1024,
+        1,
+        "均衡(推荐)"
+      ]
+    },
+    {
+      "id": 3,
+      "type": "AICG3D_K2MJ_Sampler",
+      "pos": [
+        1040,
+        300
+      ],
+      "size": [
+        330,
+        520
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "渲染管线",
+          "type": "K2MJ_PIPE",
+          "link": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "图像",
+          "type": "IMAGE",
+          "links": [
+            3
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "AICG3D_K2MJ_Sampler"
+      },
+      "widgets_values": [
+        640404,
+        "randomize",
+        10,
+        1.0,
+        "sa_solver",
+        "simple",
+        1.0,
+        "开启",
+        0,
+        10000,
+        "关闭",
+        "关闭",
+        2,
+        "关闭"
+      ]
+    },
+    {
+      "id": 4,
+      "type": "SaveImage",
+      "pos": [
+        1420,
+        300
+      ],
+      "size": [
+        430,
+        500
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "图片",
+          "name": "images",
+          "type": "IMAGE",
+          "link": 3
+        },
+        {
+          "label": "文件名前缀",
+          "localized_name": "文件名前缀",
+          "name": "filename_prefix",
+          "type": "STRING",
+          "widget": {
+            "name": "filename_prefix"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "images",
+          "name": "images",
+          "type": "IMAGE",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "SaveImage"
+      },
+      "widgets_values": [
+        "K2MJ-04-Cyberpunk"
+      ]
+    },
+    {
+      "id": 5,
+      "type": "MarkdownNote",
+      "pos": [
+        80,
+        -40
+      ],
+      "size": [
+        930,
+        300
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {},
+      "widgets_values": [
+        "赛博朋克·霓虹雨夜（冷色霓虹+流光氛围）\n\n- krea2_plasmoid：0.60（触发词 ethereal shimmering light style，已写进提示词）\n- GLOWk2：0.50（辉光/霓虹光效）\n- Cc-MJ-风格滤镜：0.55\n- Cc-MJ-影视柔光：0.40\n- krea2_xm_k20_texture：0.40\n\n画面：1080p · 16:9 横屏｜sa_solver + simple · 10 步 · CFG 1.0\n用法：直接运行；保留提示词里的英文触发短语效果最稳。\n\n（模型/编码器/VAE 已固定为 本机 Krea2 套件；开关按需点开/关闭对应 LoRA 即可）"
+      ]
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      2,
+      0,
+      "K2MJ_MODEL"
+    ],
+    [
+      2,
+      2,
+      0,
+      3,
+      0,
+      "K2MJ_PIPE"
+    ],
+    [
+      3,
+      3,
+      0,
+      4,
+      0,
+      "IMAGE"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {},
+  "version": 0.4
+}

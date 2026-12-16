@@ -1,0 +1,264 @@
+{
+  "last_node_id": 5,
+  "last_link_id": 3,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "AICG3D_K2MJ_ModelLoader",
+      "pos": [
+        80,
+        300
+      ],
+      "size": [
+        430,
+        540
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "模型包",
+          "type": "K2MJ_MODEL",
+          "links": [
+            1
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "AICG3D_K2MJ_ModelLoader",
+        "k2mjLoraRows": 4
+      },
+      "widgets_values": [
+        "Krea2\\Krea2-kreamania_v2_fp8.safetensors",
+        "default",
+        "Krea2\\qwen3vl_4b_fp8_scaled.safetensors",
+        "krea2",
+        "Wan2_1_VAE_bf16.safetensors",
+        "Krea2\\loras\\Purple_Graphics_KR2.safetensors",
+        0.85,
+        true,
+        "Krea2\\loras\\K2-MJ美学增强Afterlight_v1.safetensors",
+        0.4,
+        true,
+        "Krea2\\loras\\krea2-Cc-MJ-风格滤镜.safetensors",
+        0.35,
+        true,
+        "无",
+        1.0,
+        false,
+        "无",
+        1.0,
+        false,
+        "无",
+        1.0,
+        false,
+        "无",
+        1.0,
+        false,
+        "无",
+        1.0,
+        false,
+        "无",
+        1.0,
+        false
+      ]
+    },
+    {
+      "id": 2,
+      "type": "AICG3D_K2MJ_Prompt",
+      "pos": [
+        560,
+        300
+      ],
+      "size": [
+        430,
+        560
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "模型包",
+          "type": "K2MJ_MODEL",
+          "link": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "渲染管线",
+          "type": "K2MJ_PIPE",
+          "links": [
+            2
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "AICG3D_K2MJ_Prompt"
+      },
+      "widgets_values": [
+        "先锋潮流平面设计海报，紫色与荧光渐变主色调，画面中央是一位戴着夸张几何墨镜的时尚青年半身像，周围环绕抽象液态金属图形、星形符号、棋盘格、粗体英文字母排版与发光描边，紫色、电光蓝与银色元素碰撞。丝网印刷与镭射材质质感，超现实拼贴构图，高对比度，Y2K 潮流美学，街头时尚杂志封面，视觉冲击力强，极致细节。",
+        "",
+        "1080p",
+        "3:4 竖版",
+        1024,
+        1024,
+        1,
+        "均衡(推荐)"
+      ]
+    },
+    {
+      "id": 3,
+      "type": "AICG3D_K2MJ_Sampler",
+      "pos": [
+        1040,
+        300
+      ],
+      "size": [
+        330,
+        520
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "渲染管线",
+          "type": "K2MJ_PIPE",
+          "link": 2
+        }
+      ],
+      "outputs": [
+        {
+          "name": "图像",
+          "type": "IMAGE",
+          "links": [
+            3
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "AICG3D_K2MJ_Sampler"
+      },
+      "widgets_values": [
+        6121212,
+        "randomize",
+        10,
+        1.0,
+        "euler",
+        "simple",
+        1.0,
+        "开启",
+        0,
+        10000,
+        "关闭",
+        "关闭",
+        2,
+        "关闭"
+      ]
+    },
+    {
+      "id": 4,
+      "type": "SaveImage",
+      "pos": [
+        1420,
+        300
+      ],
+      "size": [
+        430,
+        500
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "图片",
+          "name": "images",
+          "type": "IMAGE",
+          "link": 3
+        },
+        {
+          "label": "文件名前缀",
+          "localized_name": "文件名前缀",
+          "name": "filename_prefix",
+          "type": "STRING",
+          "widget": {
+            "name": "filename_prefix"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "images",
+          "name": "images",
+          "type": "IMAGE",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "SaveImage"
+      },
+      "widgets_values": [
+        "K2MJ-12-PurplePoster"
+      ]
+    },
+    {
+      "id": 5,
+      "type": "MarkdownNote",
+      "pos": [
+        80,
+        -40
+      ],
+      "size": [
+        930,
+        300
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {},
+      "widgets_values": [
+        "紫色潮流·Y2K 平面设计海报\n\n- Purple_Graphics_KR2：0.85（紫色潮流平面主风格）\n- K2-MJ美学增强Afterlight：0.40\n- Cc-MJ-风格滤镜：0.35\n\n画面：1080p · 3:4 竖版｜euler + simple · 10 步 · CFG 1.0\n用法：直接运行；把画面人物/文字排版内容换成你的海报主题即可。\n\n（模型/编码器/VAE 已固定为 本机 Krea2 套件；开关按需点开/关闭对应 LoRA 即可）"
+      ]
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      2,
+      0,
+      "K2MJ_MODEL"
+    ],
+    [
+      2,
+      2,
+      0,
+      3,
+      0,
+      "K2MJ_PIPE"
+    ],
+    [
+      3,
+      3,
+      0,
+      4,
+      0,
+      "IMAGE"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {},
+  "version": 0.4
+}

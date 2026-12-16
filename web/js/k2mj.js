@@ -1,0 +1,1180 @@
+/* ==========================================================================
+   comfyui-AICG3D-K2MJ · 节点界面
+   版权所有 (C) 2026 JGRFW。Apache-2.0。
+
+   1) Krea2-K2MJ Aicg加载器：LoRA 区改成一个面板，每路一行
+      「序号 + LoRA 选择 + 强度数值 + 启用开关」，行数可自由增减（1~9 行）。
+   2) Krea2-K2MJ 提示词与尺寸：整套控件画成面板
+      正面提示词（大框）、负面提示词（两行）、分辨率 / 宽高比、
+      宽度 / 高度（只在选「自定义」时出现）、批次、条件重平衡，
+      并实时显示换算后的实际输出尺寸。
+   3) Krea2-K2MJ 采样器：顶部「辅助参数」折叠区，把降噪、添加噪声、
+      起始步数、结束步数、返回剩余噪声收进一个开关；收起时数值仍生效。
+   4) Krea2-K2MJ Aicg加载器：最顶端「预设风格」下拉，一键套用 13 套
+      预调好的 LoRA 组合与强度；只改 LoRA，主模型 / 文本编码器 / VAE 不动。
+      手动改动任意一路 LoRA 后自动回到「手动调整」。
+   ========================================================================== */
+
+import { app } from "../../../scripts/app.js";
+
+const LOADER_CLASS = "AICG3D_K2MJ_ModelLoader";
+const PROMPT_CLASS = "AICG3D_K2MJ_Prompt";
+const SAMPLER_CLASS = "AICG3D_K2MJ_Sampler";
+
+const SLOT_COUNT = 9;          // 后端提供的 LoRA 槽位上限
+const DEFAULT_ROWS = 3;        // 新节点默认展开几行
+const NODE_MIN_WIDTH = 430;
+
+// 与 nodes.py 的 _RES_AREA / _ASPECTS 保持一致，用于实时显示实际输出尺寸
+const RES_AREA = {
+    "480p": 854 * 480,
+    "720p": 1280 * 720,
+    "1080p": 1920 * 1080,
+    "2K": 2560 * 1440,
+    "4K": 3840 * 2160,
+};
+const ASPECTS = {
+    "1:1 方形": [1, 1],
+    "3:4 竖版": [3, 4],
+    "4:3 横版": [4, 3],
+    "2:3 竖版": [2, 3],
+    "3:2 横版": [3, 2],
+    "9:16 竖屏": [9, 16],
+    "16:9 横屏": [16, 9],
+    "4:5 竖版": [4, 5],
+    "5:4 横版": [5, 4],
+};
+
+/* ---------------- 加载器：预设风格（13 套一键套用） ---------------- */
+
+const PRESET_H = 38;                    // 预设栏自身高度
+const PRESET_MANUAL = "无（手动调整）";  // 默认项：不改任何 LoRA
+
+// LoRA 文件别名（与本机模型目录一一对应）
+const K2_LORAS = {
+    REALISM:    "Krea2\\loras\\Krea2-realism-V2.safetensors",
+    PORTRAIT:   "Krea2\\loras\\krea2-Cc风情万种-人像.safetensors",
+    MJFILTER:   "Krea2\\loras\\krea2-Cc-MJ-风格滤镜.safetensors",
+    SOFTLIGHT:  "Krea2\\loras\\krea2-Cc-MJ-影视柔光.safetensors",
+    AFTER:      "Krea2\\loras\\K2-MJ美学增强Afterlight_v1.safetensors",
+    STYLE_FQ:   "Krea2\\loras\\krea2-Cc风情万种-风格.safetensors",
+    BODY:       "Krea2\\loras\\krea2-Cc-天魔-身材.safetensors",
+    REFUSAL:    "Krea2\\loras\\Krea2_TextFusion_Refusal_Reduction.safetensors",
+    K10000:     "Krea2\\loras\\krea2_10000.safetensors",
+    TEXTURE:    "Krea2\\loras\\krea2_xm_k20_texture.safetensors",
+    PLASMOID:   "Krea2\\loras\\krea2_plasmoid.safetensors",
+    GLOW:       "Krea2\\loras\\GLOWk2_epoch_4.safetensors",
+    AURORA:     "Krea2\\极光旧梦\\krea2_auroraNostalgia(极光旧梦)-AURORAL-1.1_rank128_svd.safetensors",
+    RETROANIME: "Krea2\\loras\\retroanime.safetensors",
+    COOLBLUE:   "Krea2\\loras\\krea2_coolblue.safetensors",
+    WARMPASTEL: "Krea2\\loras\\krea2_warmpastel.safetensors",
+    PURPLE:     "Krea2\\loras\\Purple_Graphics_KR2.safetensors",
+    REBEL:      "Krea2\\loras\\RebelMidjourney_29.safetensors",
+};
+
+// 13 套预设：label 为下拉显示名，loras 为 [别名, 强度] 列表（顺序即槽位顺序）
+const LOADER_PRESETS = [
+    { label: "01 人像写真·MJ电影感", loras: [["REALISM", 0.8], ["PORTRAIT", 0.45], ["MJFILTER", 0.4], ["SOFTLIGHT", 0.4], ["AFTER", 0.35]] },
+    { label: "02 风情万种·唯美氛围", loras: [["PORTRAIT", 0.65], ["STYLE_FQ", 0.55], ["BODY", 0.4], ["SOFTLIGHT", 0.45], ["REFUSAL", 0.5]] },
+    { label: "03 MJ美学·通用质感", loras: [["K10000", 0.55], ["TEXTURE", 0.55], ["MJFILTER", 0.7], ["AFTER", 0.5], ["SOFTLIGHT", 0.5]] },
+    { label: "04 赛博朋克·霓虹雨夜", loras: [["PLASMOID", 0.6], ["GLOW", 0.5], ["MJFILTER", 0.55], ["SOFTLIGHT", 0.4], ["TEXTURE", 0.4]] },
+    { label: "05 复古胶片·极光旧梦", loras: [["AURORA", 1.15], ["AFTER", 0.35], ["SOFTLIGHT", 0.35], ["TEXTURE", 0.3]] },
+    { label: "06 复古动漫·赛璐璐", loras: [["RETROANIME", 1.0], ["AFTER", 0.3], ["SOFTLIGHT", 0.3]] },
+    { label: "07 动物世界·自然摄影", loras: [["REALISM", 0.85], ["TEXTURE", 0.55], ["AFTER", 0.45], ["GLOW", 0.35]] },
+    { label: "08 机器人机甲·科幻概念", loras: [["PLASMOID", 0.5], ["GLOW", 0.5], ["MJFILTER", 0.55], ["TEXTURE", 0.5], ["SOFTLIGHT", 0.35]] },
+    { label: "09 青蓝水彩·治愈插画", loras: [["COOLBLUE", 0.95], ["WARMPASTEL", 0.4], ["AFTER", 0.3]] },
+    { label: "10 商业产品·静物大片", loras: [["REALISM", 0.75], ["AFTER", 0.5], ["GLOW", 0.45], ["TEXTURE", 0.5], ["SOFTLIGHT", 0.4]] },
+    { label: "11 粉彩童话·治愈插画", loras: [["WARMPASTEL", 0.8], ["AFTER", 0.35], ["MJFILTER", 0.3]] },
+    { label: "12 紫色潮流·平面海报", loras: [["PURPLE", 0.85], ["AFTER", 0.4], ["MJFILTER", 0.35]] },
+    { label: "13 MJ原生·天空之城", loras: [["REBEL", 0.55], ["AFTER", 0.45], ["MJFILTER", 0.4], ["SOFTLIGHT", 0.4]] },
+];
+
+/* ------------------------------- 基础工具 ------------------------------- */
+
+function el(tag, cls, text) {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text != null) node.textContent = text;
+    return node;
+}
+
+function widgetOf(node, name) {
+    return node?.widgets?.find((widget) => widget?.name === name);
+}
+
+function setWidgetValue(node, name, value) {
+    const widget = widgetOf(node, name);
+    if (!widget) return false;
+    widget.value = value;
+    try {
+        widget.callback?.(value, app.canvas, node, [0, 0], null);
+    } catch (error) {
+        console.error("[K2MJ]", error);
+    }
+    node?.setDirtyCanvas?.(true, true);
+    app.graph?.setDirtyCanvas?.(true, true);
+    return true;
+}
+
+/** 取 combo 控件的候选列表，新旧前端存放位置不同，两处都认。 */
+function comboValues(widget) {
+    const values = Array.isArray(widget?.options?.values) ? widget.options.values
+        : Array.isArray(widget?.options) ? widget.options : [];
+    return values.map((item) => String(item));
+}
+
+/** 把候选值灌进 <select>，只在候选变化时重建，避免每帧重建。 */
+function fillSelect(select, values, current, emptyLabel) {
+    const signature = values.join("|");
+    if (select.dataset.signature !== signature) {
+        select.innerHTML = "";
+        for (const value of values) {
+            const option = document.createElement("option");
+            option.value = value;
+            option.textContent = value === "" ? (emptyLabel || "无") : value;
+            select.append(option);
+        }
+        select.dataset.signature = signature;
+    }
+    select.value = values.includes(current) ? current : (values[0] ?? "");
+}
+
+/* --------------------- 原生控件隐藏（Vue 节点 / 画布双兼容） --------------------- */
+
+function hideWidget(widget) {
+    if (!widget) return;
+    if (!widget.__k2Native) {
+        widget.__k2Native = {
+            type: widget.type,
+            hidden: widget.hidden,
+            computeSize: widget.computeSize,
+            optionsHidden: widget.options?.hidden,
+            optionsCanvasOnly: widget.options?.canvasOnly,
+        };
+    }
+    widget.options = widget.options || {};
+    widget.options.hidden = true;
+    widget.options.canvasOnly = true;
+    if (widget._state?.options) {
+        widget._state.options.hidden = true;
+        widget._state.options.canvasOnly = true;
+    }
+    widget.hidden = true;
+    widget.type = "hidden";
+    widget.computeSize = () => [0, -4];
+    widget.__k2Hidden = true;
+}
+
+/** 在原型 addWidget 阶段就藏掉，避免原生控件闪一下。 */
+function autoHideWidgets(nodeType, names) {
+    const proto = nodeType?.prototype;
+    if (!proto || proto.__k2AutoHide || typeof proto.addWidget !== "function") return;
+    const list = new Set(names || []);
+    if (!list.size) return;
+    const original = proto.addWidget;
+    proto.__k2AutoHide = true;
+    proto.addWidget = function (...args) {
+        const widget = original.apply(this, args);
+        try {
+            const name = widget?.name ?? (typeof args[1] === "string" ? args[1] : "");
+            if (name && list.has(name)) hideWidget(widget);
+        } catch (error) {
+            console.error("[K2MJ]", error);
+        }
+        return widget;
+    };
+}
+
+function refreshLayout(node) {
+    try {
+        node.setDirtyCanvas?.(true, true);
+        app.graph?.setDirtyCanvas?.(true, true);
+    } catch (error) { /* 节点已移除时忽略 */ }
+}
+
+/** 按面板实际需要的高度贴合节点（只放大不缩小）。 */
+function fitNode(node, minHeight) {
+    try {
+        const size = node.computeSize?.();
+        const height = Math.max(size?.[1] || 0, minHeight || 0);
+        const width = Math.max(node.size?.[0] || 0, NODE_MIN_WIDTH);
+        node.setSize?.([width, Math.max(node.size?.[1] || 0, height)]);
+    } catch (error) {
+        console.error("[K2MJ]", error);
+    }
+}
+
+/* -------------------------------- 样式 -------------------------------- */
+
+function ensureStyle() {
+    if (document.getElementById("k2mj-style")) return;
+    const style = document.createElement("style");
+    style.id = "k2mj-style";
+    style.textContent = `
+.k2-panel{display:flex;flex-direction:column;gap:5px;padding:8px 9px;box-sizing:border-box;
+  width:100%;font-size:11px;color:#dcdcdc;overflow:hidden}
+.k2-panel.k2-fill{height:calc(100% - 16px);pointer-events:none}
+.k2-panel.k2-fill > *{pointer-events:auto}
+.k2-head{display:flex;align-items:center;gap:6px;padding:0 1px 2px}
+.k2-head-title{font-size:10px;letter-spacing:.14em;color:#7fd4ff;font-weight:700}
+.k2-head-hint{font-size:10px;color:#777;flex:1 1 auto}
+.k2-row{display:flex;align-items:center;gap:6px;height:26px}
+.k2-label{flex:0 0 auto;color:#9aa;font-size:10px;min-width:52px}
+.k2-badge{flex:0 0 15px;width:15px;height:15px;border-radius:50%;background:#2b5c74;color:#bfe9ff;
+  font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.k2-select{flex:1 1 auto;min-width:0;height:24px;background:#1c1c1c;color:#e2e2e2;
+  border:1px solid #383838;border-radius:6px;padding:0 4px;font-size:11px;outline:none}
+.k2-select:hover{border-color:#4a6f8a}
+.k2-num{flex:0 0 58px;width:58px;height:24px;background:#1c1c1c;color:#ffd479;
+  border:1px solid #383838;border-radius:6px;text-align:center;font-size:11px;outline:none;
+  font-variant-numeric:tabular-nums;padding:0 2px}
+.k2-num:hover{border-color:#4a6f8a}
+.k2-switch{flex:0 0 34px;width:34px;height:18px;border-radius:9px;border:1px solid #3a3a3a;
+  background:#2a2a2a;position:relative;cursor:pointer;padding:0;transition:background .12s,border-color .12s}
+.k2-switch .k2-knob{position:absolute;top:1px;left:1px;width:14px;height:14px;border-radius:50%;
+  background:#8a8a8a;transition:left .12s,background .12s}
+.k2-switch.on{background:#24603c;border-color:#3c8f5c}
+.k2-switch.on .k2-knob{left:17px;background:#6ef2a4}
+.k2-row.is-off .k2-select,.k2-row.is-off .k2-num{opacity:.4}
+.k2-row.is-off .k2-badge{background:#3a3a3a;color:#888}
+.k2-btn{height:20px;min-width:22px;padding:0 7px;border-radius:5px;cursor:pointer;
+  background:#242424;color:#cfd8dc;border:1px solid #3a3a3a;font-size:11px;line-height:1}
+.k2-btn:hover{border-color:#4a6f8a;color:#fff}
+.k2-btn:disabled{opacity:.35;cursor:default}
+.k2-foot{display:flex;align-items:center;gap:6px;padding-top:1px}
+.k2-count{font-size:10px;color:#777;font-variant-numeric:tabular-nums}
+.k2-textarea{width:100%;box-sizing:border-box;background:#1c1c1c;color:#e6e6e6;
+  border:1px solid #383838;border-radius:6px;padding:5px 6px;font-size:11px;line-height:1.45;
+  outline:none;font-family:inherit}
+.k2-textarea:hover{border-color:#4a6f8a}
+.k2-textarea.pos{flex:1 1 auto;min-height:96px;height:auto;resize:none}
+.k2-textarea.neg{flex:0 0 46px;height:46px;min-height:46px;max-height:46px;resize:none}
+.k2-hint{font-size:10px;color:#7f9aa8;font-variant-numeric:tabular-nums;width:fit-content}
+.k2-group{display:flex;align-items:center;gap:6px}
+.k2-group .k2-select{flex:1 1 0;min-width:0}
+.k2-group .k2-num{flex:0 0 72px;width:72px}
+.k2-fold-head{display:flex;align-items:center;gap:6px;height:22px}
+.k2-fold-title{font-size:10px;letter-spacing:.14em;color:#7fd4ff;font-weight:700}
+.k2-fold-hint{font-size:10px;color:#777;flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.k2-fold-body{display:flex;flex-direction:column;gap:5px}
+.k2-fold-body.is-collapsed{display:none}
+.k2-fold-row{display:flex;align-items:center;gap:5px;height:26px}
+.k2-fold-row .k2-label{min-width:0;white-space:nowrap}
+.k2-fold-row .k2-num{flex:0 0 62px;width:62px}
+.k2-fold-row .k2-select{flex:1 1 0;min-width:0}
+.k2-preset{padding:6px 9px}
+.k2-preset .k2-label{color:#7fd4ff;font-weight:700}
+.k2-preset .k2-count{font-size:10px;color:#777;flex:0 0 auto}
+`;
+    document.head.append(style);
+}
+
+/* ------------------------- 加载器：LoRA 行（可增删） ------------------------- */
+
+function buildLoraPanel(node, onManual) {
+    const panel = el("div", "k2-panel");
+    const head = el("div", "k2-head");
+    const clearBtn = el("button", "k2-btn", "清空");
+    clearBtn.type = "button";
+    head.append(
+        el("span", "k2-head-title", "LORA"),
+        el("span", "k2-head-hint", "选择 + 强度 + 开关，开才生效"),
+        clearBtn,
+    );
+    panel.append(head);
+
+    const rowsHost = el("div", "k2-panel");
+    rowsHost.style.padding = "0";
+    rowsHost.style.gap = "5px";
+    panel.append(rowsHost);
+
+    const foot = el("div", "k2-foot");
+    const minus = el("button", "k2-btn", "－");
+    const plus = el("button", "k2-btn", "＋");
+    const count = el("span", "k2-count", "");
+    minus.type = "button";
+    plus.type = "button";
+    minus.title = "减少一行 LoRA";
+    plus.title = "增加一行 LoRA（最多 9 行）";
+    foot.append(minus, plus, count);
+    panel.append(foot);
+
+    const rows = [];
+    for (let index = 1; index <= SLOT_COUNT; index += 1) {
+        const row = el("div", "k2-row");
+        const badge = el("span", "k2-badge", String(index));
+        const select = document.createElement("select");
+        select.className = "k2-select";
+        const num = document.createElement("input");
+        num.className = "k2-num";
+        num.type = "number";
+        num.step = "0.01";
+        num.min = "-100";
+        num.max = "100";
+        num.title = "LoRA 强度";
+        const toggle = document.createElement("button");
+        toggle.className = "k2-switch";
+        toggle.type = "button";
+        toggle.append(el("span", "k2-knob"));
+        row.append(badge, select, num, toggle);
+        rowsHost.append(row);
+        rows.push({ index, row, select, num, toggle });
+    }
+
+    const nameWidget = (index) => widgetOf(node, `LoRA_${index}`);
+    const strengthWidget = (index) => widgetOf(node, `LoRA_${index}_强度`);
+    const enableWidget = (index) => widgetOf(node, `LoRA_${index}_启用`);
+
+    let visible = DEFAULT_ROWS;
+
+    function paint(row) {
+        const name = String(nameWidget(row.index)?.value ?? "");
+        const enabled = !!enableWidget(row.index)?.value;
+        const usable = name !== "" && name !== "无";
+        row.toggle.classList.toggle("on", enabled && usable);
+        row.row.classList.toggle("is-off", !enabled || !usable);
+        row.toggle.title = enabled ? "点击关闭这一路 LoRA" : "点击启用这一路 LoRA";
+        row.row.style.display = row.index <= visible ? "" : "none";
+    }
+
+    function paintAll() {
+        for (const row of rows) paint(row);
+        count.textContent = `${visible}/${SLOT_COUNT}`;
+        minus.disabled = visible <= 1;
+        plus.disabled = visible >= SLOT_COUNT;
+        rowsHost.style.display = "";
+    }
+
+    function storeRows() {
+        node.properties = node.properties || {};
+        node.properties.k2mjLoraRows = visible;
+    }
+
+    function setVisible(next) {
+        const target = Math.max(1, Math.min(SLOT_COUNT, next));
+        // 收起的行必须关掉，否则看不见的 LoRA 还在后台生效
+        for (let index = target + 1; index <= SLOT_COUNT; index += 1) {
+            if (enableWidget(index)?.value) setWidgetValue(node, `LoRA_${index}_启用`, false);
+        }
+        visible = target;
+        storeRows();
+        paintAll();
+        fitNode(node, panelHeight());
+        refreshLayout(node);
+    }
+
+    function panelHeight() {
+        return 16 + 18 + visible * 31 + 26;
+    }
+
+    function sync() {
+        for (const row of rows) {
+            const widget = nameWidget(row.index);
+            const nameValue = String(widget?.value ?? "无");
+            fillSelect(row.select, comboValues(widget), nameValue, "无");
+            const strength = Number(strengthWidget(row.index)?.value ?? 1);
+            row.num.value = String(Number.isFinite(strength) ? strength : 1);
+            paint(row);
+        }
+        count.textContent = `${visible}/${SLOT_COUNT}`;
+        minus.disabled = visible <= 1;
+        plus.disabled = visible >= SLOT_COUNT;
+    }
+
+    /** 载入工作流后：展开到已填 LoRA 的行数，最少 DEFAULT_ROWS 行。 */
+    function restoreRows(preferred) {
+        let filled = 0;
+        for (const row of rows) {
+            const name = String(nameWidget(row.index)?.value ?? "");
+            if (name && name !== "无") filled = row.index;
+        }
+        const saved = Number(preferred ?? node.properties?.k2mjLoraRows ?? 0);
+        const want = Math.max(1, Math.min(SLOT_COUNT, Math.max(filled, saved || DEFAULT_ROWS)));
+        visible = want;
+        storeRows();
+        sync();
+        paintAll();
+    }
+
+    for (const row of rows) {
+        for (const target of [row.select, row.num, row.toggle]) {
+            target.addEventListener("pointerdown", (event) => event.stopPropagation());
+        }
+        row.select.addEventListener("change", () => {
+            setWidgetValue(node, `LoRA_${row.index}`, row.select.value);
+            const name = String(nameWidget(row.index)?.value ?? "无");
+            // 选了具体 LoRA 但开关还是关的，直接帮用户打开，省一步
+            if (name !== "无" && name !== "" && !enableWidget(row.index)?.value) {
+                setWidgetValue(node, `LoRA_${row.index}_启用`, true);
+            }
+            paint(row);
+            onManual?.();   // 手动改动 → 预设回到「手动调整」
+        });
+        row.num.addEventListener("change", () => {
+            const value = Number(row.num.value);
+            if (!Number.isFinite(value)) {
+                row.num.value = String(strengthWidget(row.index)?.value ?? 1);
+                return;
+            }
+            setWidgetValue(node, `LoRA_${row.index}_强度`, value);
+            onManual?.();
+        });
+        row.toggle.addEventListener("click", (event) => {
+            event.preventDefault();
+            setWidgetValue(node, `LoRA_${row.index}_启用`, !enableWidget(row.index)?.value);
+            paint(row);
+            onManual?.();
+        });
+    }
+
+    plus.addEventListener("click", () => setVisible(visible + 1));
+    minus.addEventListener("click", () => {
+        setVisible(visible - 1);
+        onManual?.();      // 减行会关掉收起的 LoRA，视为手动改动
+    });
+    clearBtn.addEventListener("click", () => {
+        for (const row of rows) {
+            setWidgetValue(node, `LoRA_${row.index}`, "无");
+            setWidgetValue(node, `LoRA_${row.index}_强度`, 1.0);
+            setWidgetValue(node, `LoRA_${row.index}_启用`, false);
+        }
+        setVisible(DEFAULT_ROWS);
+        onManual?.();
+    });
+
+    return { panel, sync, restoreRows, panelHeight, setVisible, getVisible: () => visible };
+}
+
+/* ---------------- 加载器：预设风格栏（节点最顶端） ---------------- */
+
+function buildPresetPanel(node, built) {
+    const panel = el("div", "k2-panel k2-preset");
+    const row = el("div", "k2-row");
+    const label = el("span", "k2-label", "预设风格");
+    const select = document.createElement("select");
+    select.className = "k2-select";
+    select.title = "一键套用 13 套预调好的 LoRA 组合与强度；只改 LoRA，主模型 / 文本编码器 / VAE 不变";
+    const count = el("span", "k2-count", "13 套");
+    row.append(label, select, count);
+    panel.append(row);
+
+    const options = [PRESET_MANUAL, ...LOADER_PRESETS.map((preset) => preset.label)];
+    select.innerHTML = "";
+    for (const value of options) {
+        const option = document.createElement("option");
+        option.value = value;
+        option.textContent = value;
+        select.append(option);
+    }
+    select.value = PRESET_MANUAL;
+
+    /** 手动改动 LoRA 后，把下拉显示回到「无（手动调整）」 */
+    function markManual() {
+        if (select.value === PRESET_MANUAL) return;
+        select.value = PRESET_MANUAL;
+        node.properties = node.properties || {};
+        node.properties.k2mjPreset = PRESET_MANUAL;
+    }
+
+    /** 载入工作流时，按保存的属性显示当前预设（只显示，不重写 LoRA 值） */
+    function show() {
+        const saved = node.properties?.k2mjPreset;
+        if (saved && options.includes(saved)) select.value = saved;
+    }
+
+    /** 套用预设：把 9 路 LoRA 全部写成预设值 */
+    function apply(label) {
+        const preset = LOADER_PRESETS.find((item) => item.label === label);
+        if (!preset) return;
+        let lastUsed = 0;
+        for (let index = 1; index <= SLOT_COUNT; index += 1) {
+            const slot = preset.loras[index - 1];
+            if (slot) {
+                const name = K2_LORAS[slot[0]] || "";
+                // 本机模型列表里没有的文件跳过，避免后端校验报错
+                if (name && comboValues(widgetOf(node, `LoRA_${index}`)).includes(name)) {
+                    setWidgetValue(node, `LoRA_${index}`, name);
+                    setWidgetValue(node, `LoRA_${index}_强度`, slot[1]);
+                    setWidgetValue(node, `LoRA_${index}_启用`, true);
+                    lastUsed = index;
+                } else {
+                    setWidgetValue(node, `LoRA_${index}`, "无");
+                    setWidgetValue(node, `LoRA_${index}_启用`, false);
+                }
+            } else {
+                setWidgetValue(node, `LoRA_${index}`, "无");
+                setWidgetValue(node, `LoRA_${index}_强度`, 1.0);
+                setWidgetValue(node, `LoRA_${index}_启用`, false);
+            }
+        }
+        // 行数展开到「最后一个启用的槽位 + 1」，最少默认行数
+        built.setVisible(Math.max(DEFAULT_ROWS, Math.min(SLOT_COUNT, lastUsed + 1)));
+        built.sync();
+        node.properties = node.properties || {};
+        node.properties.k2mjPreset = label;
+    }
+
+    select.addEventListener("pointerdown", (event) => event.stopPropagation());
+    select.addEventListener("change", () => {
+        if (select.value === PRESET_MANUAL) {
+            node.properties = node.properties || {};
+            node.properties.k2mjPreset = PRESET_MANUAL;
+            return;
+        }
+        apply(select.value);
+    });
+
+    return { panel, select, show, markManual };
+}
+
+function installLoader(nodeType, nodeData) {
+    if (nodeData?.name !== LOADER_CLASS) return;
+    if (nodeType.prototype.__k2LoaderInstalled) return;
+    nodeType.prototype.__k2LoaderInstalled = true;
+
+    const hiddenNames = [];
+    for (let index = 1; index <= SLOT_COUNT; index += 1) {
+        hiddenNames.push(`LoRA_${index}`, `LoRA_${index}_强度`, `LoRA_${index}_启用`);
+    }
+    autoHideWidgets(nodeType, hiddenNames);
+
+    const setup = (node) => {
+        if (!node || node.__k2LoaderSetup || typeof node.addDOMWidget !== "function") return;
+
+        const missing = hiddenNames.filter((name) => !widgetOf(node, name));
+        if (missing.length) {
+            node.__k2LoaderSetup = true;
+            console.warn(`[K2MJ] 加载器面板已跳过：缺少控件 ${missing.join("、")}`);
+            return;
+        }
+
+        let presetBuilt = null;
+        const markManual = () => { try { presetBuilt?.markManual(); } catch (error) { /* 忽略 */ } };
+
+        let built;
+        try {
+            built = buildLoraPanel(node, markManual);
+        } catch (error) {
+            console.error("[K2MJ] LoRA 面板构建失败", error);
+            return;
+        }
+
+        try {
+            presetBuilt = buildPresetPanel(node, built);
+        } catch (error) {
+            console.error("[K2MJ] 预设面板构建失败", error);
+            presetBuilt = null;
+        }
+
+        let domWidget = null;
+        try {
+            domWidget = node.addDOMWidget("k2_lora_panel", "k2_lora_panel", built.panel, {
+                serialize: false,
+                getMinHeight: () => built.panelHeight(),
+            });
+        } catch (error) {
+            console.error("[K2MJ] LoRA 面板挂载失败", error);
+        }
+        if (!domWidget) return;
+
+        // 预设风格栏：固定高度，挂到节点最顶端（排在所有原生控件之前）
+        let presetWidget = null;
+        if (presetBuilt) {
+            try {
+                presetWidget = node.addDOMWidget("k2_preset_bar", "k2_preset_bar", presetBuilt.panel, {
+                    serialize: false,
+                    getMinHeight: () => PRESET_H,
+                    getMaxHeight: () => PRESET_H,
+                });
+                presetWidget.serialize = false;
+                presetWidget.computeLayoutSize = () => ({
+                    minHeight: PRESET_H,
+                    maxHeight: PRESET_H,
+                    minWidth: 0,
+                });
+                presetWidget.hidden = false;
+                presetWidget.type = "k2_preset_bar";
+                const list = node.widgets;
+                if (Array.isArray(list)) {
+                    const at = list.indexOf(presetWidget);
+                    if (at > 0) list.splice(at, 1);
+                    if (at !== 0) list.unshift(presetWidget);
+                }
+            } catch (error) {
+                console.error("[K2MJ] 预设面板挂载失败", error);
+                presetWidget = null;
+            }
+        }
+
+        domWidget.serialize = false;
+        domWidget.computeLayoutSize = () => ({
+            minHeight: built.panelHeight(), maxHeight: undefined, minWidth: 0,
+        });
+
+        for (const name of hiddenNames) hideWidget(widgetOf(node, name));
+        refreshLayout(node);
+        domWidget.hidden = false;
+        domWidget.type = "k2_lora_panel";
+
+        node.__k2LoaderSetup = true;
+        node.__k2LoaderPanel = built.panel;
+        node.__k2LoaderSync = built.sync;
+        node.__k2LoaderRestore = built.restoreRows;
+        node.__k2PresetShow = presetBuilt ? presetBuilt.show : null;
+        built.restoreRows();
+        presetBuilt?.show();
+
+        for (const delay of [0, 300, 1200]) {
+            setTimeout(() => {
+                try {
+                    if (node.__k2LoaderPanel && !node.widgets?.includes(domWidget)) {
+                        node.widgets.push(domWidget);
+                    }
+                    if (presetWidget && !node.widgets?.includes(presetWidget)) {
+                        node.widgets.unshift(presetWidget);
+                    }
+                    built.sync();
+                    presetBuilt?.show();
+                    fitNode(node, built.panelHeight() + PRESET_H + 170);
+                } catch (error) {
+                    console.error("[K2MJ]", error);
+                }
+            }, delay);
+        }
+    };
+
+    const chain = (name, after) => {
+        const original = nodeType.prototype[name];
+        nodeType.prototype[name] = function (...args) {
+            const result = original?.apply(this, args);
+            try { after(this, args); } catch (error) { console.error("[K2MJ]", error); }
+            return result;
+        };
+    };
+
+    chain("onNodeCreated", (node) => setup(node));
+    chain("onAdded", (node) => setup(node));
+    chain("onConfigure", (node, args) => {
+        setup(node);
+        for (const delay of [0, 200, 800]) {
+            setTimeout(() => {
+                try {
+                    migrateLegacySlots(node);
+                    node.__k2LoaderRestore?.(args?.[0]?.properties?.k2mjLoraRows);
+                    node.__k2PresetShow?.();
+                } catch (error) {
+                    console.error("[K2MJ]", error);
+                }
+            }, delay);
+        }
+    });
+}
+
+/** 旧存档没写「启用」值时，把已经选了 LoRA 的槽位自动打开。 */
+function migrateLegacySlots(node) {
+    for (let index = 1; index <= SLOT_COUNT; index += 1) {
+        const name = String(widgetOf(node, `LoRA_${index}`)?.value ?? "");
+        if (!name || name === "无") continue;
+        if (widgetOf(node, `LoRA_${index}_启用`)?.value) continue;
+        setWidgetValue(node, `LoRA_${index}_启用`, true);
+    }
+}
+
+/* ------------------- 提示词节点：整块面板（可控制高度） ------------------- */
+
+function calcSize(resolution, aspect, width, height) {
+    const align = (value) => Math.max(64, Math.round(value / 8) * 8);
+    if (resolution === "自定义") return [align(width), align(height)];
+    const pair = ASPECTS[aspect] || [1, 1];
+    const area = RES_AREA[resolution] || 1024 * 1024;
+    return [align(Math.sqrt((area * pair[0]) / pair[1])), align(Math.sqrt((area * pair[1]) / pair[0]))];
+}
+
+function buildPromptPanel(node) {
+    const panel = el("div", "k2-panel k2-fill");
+
+    const posArea = document.createElement("textarea");
+    posArea.className = "k2-textarea pos";
+    posArea.placeholder = "正面提示词：想画什么就写在这里，支持中文";
+    const negArea = document.createElement("textarea");
+    negArea.className = "k2-textarea neg";
+    negArea.placeholder = "负面提示词：留空则不启用（Krea2 蒸馏模型 CFG=1 不读负面）";
+
+    panel.append(posArea, negArea);
+
+    const resRow = el("div", "k2-group");
+    const resLabel = el("span", "k2-label", "分辨率");
+    const resSelect = document.createElement("select");
+    resSelect.className = "k2-select";
+    const ratioLabel = el("span", "k2-label", "宽高比");
+    const ratioSelect = document.createElement("select");
+    ratioSelect.className = "k2-select";
+    resRow.append(resLabel, resSelect, ratioLabel, ratioSelect);
+    panel.append(resRow);
+
+    const sizeRow = el("div", "k2-group");
+    const wLabel = el("span", "k2-label", "宽度");
+    const wInput = document.createElement("input");
+    wInput.className = "k2-num";
+    wInput.type = "number";
+    wInput.step = "8";
+    wInput.min = "64";
+    const hLabel = el("span", "k2-label", "高度");
+    const hInput = document.createElement("input");
+    hInput.className = "k2-num";
+    hInput.type = "number";
+    hInput.step = "8";
+    hInput.min = "64";
+    sizeRow.append(wLabel, wInput, hLabel, hInput);
+    panel.append(sizeRow);
+
+    const tailRow = el("div", "k2-group");
+    const batchLabel = el("span", "k2-label", "批次");
+    const batchInput = document.createElement("input");
+    batchInput.className = "k2-num";
+    batchInput.type = "number";
+    batchInput.step = "1";
+    batchInput.min = "1";
+    const rebLabel = el("span", "k2-label", "重平衡");
+    const rebSelect = document.createElement("select");
+    rebSelect.className = "k2-select";
+    tailRow.append(batchLabel, batchInput, rebLabel, rebSelect);
+    panel.append(tailRow);
+
+    const hint = el("div", "k2-hint", "");
+    panel.append(hint);
+
+    const posWidget = () => widgetOf(node, "正面提示词");
+    const negWidget = () => widgetOf(node, "负面提示词");
+    const resWidget = () => widgetOf(node, "分辨率");
+    const ratioWidget = () => widgetOf(node, "宽高比");
+    const wWidget = () => widgetOf(node, "宽度");
+    const hWidget = () => widgetOf(node, "高度");
+    const batchWidget = () => widgetOf(node, "批次");
+    const rebWidget = () => widgetOf(node, "条件重平衡");
+
+    function refreshHint() {
+        const custom = String(resWidget()?.value ?? "") === "自定义";
+        const [w, h] = calcSize(
+            String(resWidget()?.value ?? "1080p"),
+            String(ratioWidget()?.value ?? "1:1 方形"),
+            Number(wWidget()?.value ?? 1024),
+            Number(hWidget()?.value ?? 1024),
+        );
+        hint.textContent = custom
+            ? `自定义输出 ${w} × ${h}`
+            : `${String(resWidget()?.value ?? "")} · ${String(ratioWidget()?.value ?? "")} → ${w} × ${h}`;
+        sizeRow.style.display = custom ? "" : "none";
+    }
+
+    function sync() {
+        if (document.activeElement !== posArea) posArea.value = String(posWidget()?.value ?? "");
+        if (document.activeElement !== negArea) negArea.value = String(negWidget()?.value ?? "");
+        fillSelect(resSelect, comboValues(resWidget()), String(resWidget()?.value ?? ""), "");
+        fillSelect(ratioSelect, comboValues(ratioWidget()), String(ratioWidget()?.value ?? ""), "");
+        fillSelect(rebSelect, comboValues(rebWidget()), String(rebWidget()?.value ?? ""), "");
+        if (document.activeElement !== wInput) wInput.value = String(wWidget()?.value ?? 1024);
+        if (document.activeElement !== hInput) hInput.value = String(hWidget()?.value ?? 1024);
+        if (document.activeElement !== batchInput) batchInput.value = String(batchWidget()?.value ?? 1);
+        refreshHint();
+    }
+
+    // 最小高度：面板被拉高时，多出来的空间全部给正面提示词框
+    function panelHeight() {
+        return String(resWidget()?.value ?? "") === "自定义" ? 320 : 292;
+    }
+
+    for (const target of [posArea, negArea, resSelect, ratioSelect, wInput, hInput, batchInput, rebSelect]) {
+        target.addEventListener("pointerdown", (event) => event.stopPropagation());
+    }
+
+    let timer = null;
+    const flush = () => {
+        timer = null;
+        setWidgetValue(node, "正面提示词", posArea.value);
+        setWidgetValue(node, "负面提示词", negArea.value);
+    };
+    const schedule = () => {
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(flush, 400);
+    };
+    posArea.addEventListener("input", schedule);
+    negArea.addEventListener("input", schedule);
+    posArea.addEventListener("blur", () => { if (timer) { clearTimeout(timer); flush(); } });
+    negArea.addEventListener("blur", () => { if (timer) { clearTimeout(timer); flush(); } });
+
+    resSelect.addEventListener("change", () => {
+        setWidgetValue(node, "分辨率", resSelect.value);
+        refreshHint();
+        fitNode(node, panelHeight());
+        refreshLayout(node);
+    });
+    ratioSelect.addEventListener("change", () => {
+        setWidgetValue(node, "宽高比", ratioSelect.value);
+        refreshHint();
+    });
+    rebSelect.addEventListener("change", () => setWidgetValue(node, "条件重平衡", rebSelect.value));
+    for (const [input, name] of [[wInput, "宽度"], [hInput, "高度"], [batchInput, "批次"]]) {
+        input.addEventListener("change", () => {
+            const value = Number(input.value);
+            if (!Number.isFinite(value)) {
+                sync();
+                return;
+            }
+            setWidgetValue(node, name, Math.round(value));
+            refreshHint();
+        });
+    }
+
+    return { panel, sync, panelHeight };
+}
+
+function installPrompt(nodeType, nodeData) {
+    if (nodeData?.name !== PROMPT_CLASS) return;
+    if (nodeType.prototype.__k2PromptInstalled) return;
+    nodeType.prototype.__k2PromptInstalled = true;
+
+    const hiddenNames = ["正面提示词", "负面提示词", "分辨率", "宽高比", "宽度", "高度", "批次", "条件重平衡"];
+    autoHideWidgets(nodeType, hiddenNames);
+
+    const setup = (node) => {
+        if (!node || node.__k2PromptSetup || typeof node.addDOMWidget !== "function") return;
+        const missing = hiddenNames.filter((name) => !widgetOf(node, name));
+        if (missing.length) {
+            node.__k2PromptSetup = true;
+            console.warn(`[K2MJ] 提示词面板已跳过：缺少控件 ${missing.join("、")}`);
+            return;
+        }
+
+        let built;
+        try {
+            built = buildPromptPanel(node);
+        } catch (error) {
+            console.error("[K2MJ] 提示词面板构建失败", error);
+            return;
+        }
+
+        let domWidget = null;
+        try {
+            domWidget = node.addDOMWidget("k2_prompt_panel", "k2_prompt_panel", built.panel, {
+                serialize: false,
+                getMinHeight: () => built.panelHeight(),
+            });
+        } catch (error) {
+            console.error("[K2MJ] 提示词面板挂载失败", error);
+        }
+        if (!domWidget) return;
+
+        domWidget.serialize = false;
+        domWidget.computeLayoutSize = () => ({
+            minHeight: built.panelHeight(), maxHeight: undefined, minWidth: 0,
+        });
+
+        for (const name of hiddenNames) hideWidget(widgetOf(node, name));
+        refreshLayout(node);
+        domWidget.hidden = false;
+        domWidget.type = "k2_prompt_panel";
+
+        node.__k2PromptSetup = true;
+        node.__k2PromptPanel = built.panel;
+        node.__k2PromptSync = built.sync;
+        built.sync();
+
+        for (const delay of [0, 300, 1200]) {
+            setTimeout(() => {
+                try {
+                    if (node.__k2PromptPanel && !node.widgets?.includes(domWidget)) {
+                        node.widgets.push(domWidget);
+                    }
+                    built.sync();
+                    fitNode(node, built.panelHeight());
+                } catch (error) {
+                    console.error("[K2MJ]", error);
+                }
+            }, delay);
+        }
+    };
+
+    const chain = (name, after) => {
+        const original = nodeType.prototype[name];
+        nodeType.prototype[name] = function (...args) {
+            const result = original?.apply(this, args);
+            try { after(this, args); } catch (error) { console.error("[K2MJ]", error); }
+            return result;
+        };
+    };
+
+    chain("onNodeCreated", (node) => setup(node));
+    chain("onAdded", (node) => setup(node));
+    chain("onConfigure", (node) => {
+        setup(node);
+        for (const delay of [0, 200, 800]) {
+            setTimeout(() => {
+                try { node.__k2PromptSync?.(); } catch (error) { console.error("[K2MJ]", error); }
+            }, delay);
+        }
+    });
+}
+
+/* ------------------ 采样器节点：辅助参数折叠区（可收起） ------------------ */
+
+const ASSIST_NAMES = ["降噪", "添加噪声", "起始步数", "结束步数", "返回剩余噪声"];
+const ASSIST_COLLAPSED = 38;   // 收起时面板高度（仅标题一行）
+const ASSIST_ROW = 26;         // 展开后每行高度
+const ASSIST_GAP = 5;
+const ASSIST_EXPANDED = ASSIST_COLLAPSED + ASSIST_GAP + 3 * ASSIST_ROW + 2 * ASSIST_GAP;
+const ASSIST_EXTRA = ASSIST_EXPANDED - ASSIST_COLLAPSED;  // 展开比收起多占的高度
+const NATIVE_ROW = 24;         // 原生控件每行高度（隐藏后把节点收紧）
+
+function buildAssistPanel(node) {
+    const panel = el("div", "k2-panel");
+
+    const head = el("div", "k2-fold-head");
+    const title = el("span", "k2-fold-title", "辅助参数");
+    const hint = el("span", "k2-fold-hint", "");
+    const toggle = document.createElement("button");
+    toggle.className = "k2-switch";
+    toggle.type = "button";
+    toggle.title = "展开 / 收起辅助参数（收起后数值依然生效）";
+    toggle.append(el("span", "k2-knob"));
+    head.append(title, hint, toggle);
+    panel.append(head);
+
+    const body = el("div", "k2-fold-body");
+
+    const mkNum = (step, min, max) => {
+        const input = document.createElement("input");
+        input.className = "k2-num";
+        input.type = "number";
+        input.step = step;
+        input.min = min;
+        input.max = max;
+        return input;
+    };
+    const mkSelect = () => {
+        const select = document.createElement("select");
+        select.className = "k2-select";
+        return select;
+    };
+
+    // 第 1 行：降噪 + 添加噪声
+    const row1 = el("div", "k2-fold-row");
+    const denoiseInput = mkNum("0.01", "0", "1");
+    denoiseInput.title = "降噪：1.0 = 全幅生成，小于 1 = 部分重绘";
+    const noiseSelect = mkSelect();
+    noiseSelect.title = "添加噪声：关闭后沿用输入潜空间已有噪声";
+    row1.append(el("span", "k2-label", "降噪"), denoiseInput, el("span", "k2-label", "添加噪声"), noiseSelect);
+
+    // 第 2 行：起始步数 + 结束步数
+    const row2 = el("div", "k2-fold-row");
+    const startInput = mkNum("1", "0", "10000");
+    startInput.title = "起始步数：从第几步开始采样（高级）";
+    const endInput = mkNum("1", "0", "10000");
+    endInput.title = "结束步数：到第几步结束采样（高级，默认 10000 = 走完）";
+    row2.append(el("span", "k2-label", "起始步数"), startInput, el("span", "k2-label", "结束步数"), endInput);
+
+    // 第 3 行：返回剩余噪声
+    const row3 = el("div", "k2-fold-row");
+    const leftoverSelect = mkSelect();
+    leftoverSelect.title = "返回剩余噪声：开启则不强制完全去噪，供后续节点接力（高级）";
+    row3.append(el("span", "k2-label", "返回剩余噪声"), leftoverSelect);
+
+    body.append(row1, row2, row3);
+    panel.append(body);
+
+    let open = false;
+
+    function paintFold() {
+        body.classList.toggle("is-collapsed", !open);
+        toggle.classList.toggle("on", open);
+        hint.textContent = open ? "展开中 · 调完可收起" : "收起中 · 点开关展开设置";
+    }
+
+    function sync() {
+        const denoiseW = widgetOf(node, "降噪");
+        const noiseW = widgetOf(node, "添加噪声");
+        const startW = widgetOf(node, "起始步数");
+        const endW = widgetOf(node, "结束步数");
+        const leftoverW = widgetOf(node, "返回剩余噪声");
+        if (document.activeElement !== denoiseInput) denoiseInput.value = String(denoiseW?.value ?? 1);
+        if (document.activeElement !== startInput) startInput.value = String(startW?.value ?? 0);
+        if (document.activeElement !== endInput) endInput.value = String(endW?.value ?? 10000);
+        fillSelect(noiseSelect, comboValues(noiseW), String(noiseW?.value ?? ""), "");
+        fillSelect(leftoverSelect, comboValues(leftoverW), String(leftoverW?.value ?? ""), "");
+        paintFold();
+    }
+
+    function panelHeight() {
+        return open ? ASSIST_EXPANDED : ASSIST_COLLAPSED;
+    }
+
+    function setOpen(next, adjustHeight = true) {
+        const want = !!next;
+        if (open === want) return;
+        open = want;
+        paintFold();
+        if (adjustHeight) {
+            const width = node.size?.[0] || NODE_MIN_WIDTH;
+            const cur = node.size?.[1] || 0;
+            // 展开 / 收起只按面板高度差调整节点高度，不被旧的最小高度卡住
+            node.setSize?.([width, Math.max(160, cur + (open ? ASSIST_EXTRA : -ASSIST_EXTRA))]);
+        }
+        refreshLayout(node);
+    }
+
+    toggle.addEventListener("click", (event) => {
+        event.preventDefault();
+        setOpen(!open);
+    });
+    denoiseInput.addEventListener("change", () => {
+        const value = Number(denoiseInput.value);
+        if (!Number.isFinite(value)) { sync(); return; }
+        const clamped = Math.max(0, Math.min(1, value));
+        setWidgetValue(node, "降噪", clamped);
+        denoiseInput.value = String(clamped);
+    });
+    startInput.addEventListener("change", () => {
+        const value = Number(startInput.value);
+        if (!Number.isFinite(value)) { sync(); return; }
+        setWidgetValue(node, "起始步数", Math.max(0, Math.round(value)));
+    });
+    endInput.addEventListener("change", () => {
+        const value = Number(endInput.value);
+        if (!Number.isFinite(value)) { sync(); return; }
+        setWidgetValue(node, "结束步数", Math.max(0, Math.round(value)));
+    });
+    noiseSelect.addEventListener("change", () => setWidgetValue(node, "添加噪声", noiseSelect.value));
+    leftoverSelect.addEventListener("change", () => setWidgetValue(node, "返回剩余噪声", leftoverSelect.value));
+
+    for (const target of [denoiseInput, noiseSelect, startInput, endInput, leftoverSelect, toggle]) {
+        target.addEventListener("pointerdown", (event) => event.stopPropagation());
+    }
+
+    return { panel, sync, setOpen, panelHeight, isOpen: () => open };
+}
+
+function installSampler(nodeType, nodeData) {
+    if (nodeData?.name !== SAMPLER_CLASS) return;
+    if (nodeType.prototype.__k2SamplerInstalled) return;
+    nodeType.prototype.__k2SamplerInstalled = true;
+
+    autoHideWidgets(nodeType, ASSIST_NAMES);
+
+    const setup = (node) => {
+        if (!node || node.__k2SamplerSetup || typeof node.addDOMWidget !== "function") return;
+        const missing = ASSIST_NAMES.filter((name) => !widgetOf(node, name));
+        if (missing.length) {
+            node.__k2SamplerSetup = true;
+            console.warn(`[K2MJ] 采样器辅助面板已跳过：缺少控件 ${missing.join("、")}`);
+            return;
+        }
+
+        let built;
+        try {
+            built = buildAssistPanel(node);
+        } catch (error) {
+            console.error("[K2MJ] 采样器辅助面板构建失败", error);
+            return;
+        }
+
+        let domWidget = null;
+        try {
+            domWidget = node.addDOMWidget("k2_sampler_panel", "k2_sampler_panel", built.panel, {
+                serialize: false,
+                getMinHeight: () => built.panelHeight(),
+                getMaxHeight: () => built.panelHeight(),   // 禁止面板随节点拉伸而变高
+            });
+        } catch (error) {
+            console.error("[K2MJ] 采样器辅助面板挂载失败", error);
+        }
+        if (!domWidget) return;
+
+        domWidget.serialize = false;
+        domWidget.computeLayoutSize = () => ({
+            minHeight: built.panelHeight(),
+            maxHeight: built.panelHeight(),   // 面板高度固定为自身内容高度，拉大节点时不会被撑开
+            minWidth: 0,
+        });
+
+        for (const name of ASSIST_NAMES) hideWidget(widgetOf(node, name));
+        refreshLayout(node);
+        domWidget.hidden = false;
+        domWidget.type = "k2_sampler_panel";
+
+        // 把「辅助参数」面板挪到节点最顶端（排在原生控件之前）
+        try {
+            const list = node.widgets;
+            if (Array.isArray(list)) {
+                const at = list.indexOf(domWidget);
+                if (at > 0) list.splice(at, 1);
+                if (at !== 0) list.unshift(domWidget);
+            }
+        } catch (error) { console.error("[K2MJ]", error); }
+
+        node.__k2SamplerSetup = true;
+        node.__k2SamplerPanel = built.panel;
+        node.__k2SamplerSync = built.sync;
+        node.__k2SamplerSetOpen = built.setOpen;
+        built.sync();
+
+        // 收起后节点收紧：减去被隐藏的 5 个原生控件行高（只在载入旧工作流时执行一次）
+        const tighten = () => {
+            if (node.__k2SamplerTightened) return;
+            node.__k2SamplerTightened = true;
+            try {
+                const shrink = NATIVE_ROW * ASSIST_NAMES.length;
+                const width = node.size?.[0] || NODE_MIN_WIDTH;
+                const next = Math.max(120, (node.size?.[1] || 0) - shrink + ASSIST_COLLAPSED);
+                node.setSize?.([width, next]);
+            } catch (error) { console.error("[K2MJ]", error); }
+        };
+
+        for (const delay of [0, 300, 1200]) {
+            setTimeout(() => {
+                try {
+                    if (node.__k2SamplerPanel && !node.widgets?.includes(domWidget)) {
+                        node.widgets.unshift(domWidget);
+                    }
+                    built.sync();
+                } catch (error) { console.error("[K2MJ]", error); }
+            }, delay);
+        }
+        node.__k2SamplerTighten = tighten;
+    };
+
+    const chain = (name, after) => {
+        const original = nodeType.prototype[name];
+        nodeType.prototype[name] = function (...args) {
+            const result = original?.apply(this, args);
+            try { after(this, args); } catch (error) { console.error("[K2MJ]", error); }
+            return result;
+        };
+    };
+
+    chain("onNodeCreated", (node) => setup(node));
+    chain("onAdded", (node) => setup(node));
+    chain("onConfigure", (node, args) => {
+        setup(node);
+        for (const delay of [0, 200, 800]) {
+            setTimeout(() => {
+                try {
+                    node.__k2SamplerSync?.();
+                    if (delay === 200) node.__k2SamplerTighten?.();
+                } catch (error) { console.error("[K2MJ]", error); }
+            }, delay);
+        }
+    });
+}
+
+app.registerExtension({
+    name: "AICG3D.K2MJ",
+    setup() {
+        ensureStyle();
+        console.info("[K2MJ] 界面已加载：LoRA 可增删（1~9 行）+ 提示词面板");
+    },
+    beforeRegisterNodeDef(nodeType, nodeData) {
+        installLoader(nodeType, nodeData);
+        installPrompt(nodeType, nodeData);
+        installSampler(nodeType, nodeData);
+    },
+});

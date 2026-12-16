@@ -1,0 +1,13 @@
+[project]
+name = "comfyui-aicg3d-k2mj"
+description = "AICG3D Krea2-K2MJ 三节点极速出图工作台：模型加载 / 提示词与尺寸 / 采样器"
+version = "2.1.0"
+license = { file = "LICENSE" }
+authors = [{ name = "JGRFW" }]
+
+[project.urls]
+Repository = "https://github.com/JGRFW/comfyui-AICG3D-K2MJ"
+
+[tool.comfy]
+PublisherId = "aicg3d"
+DisplayName = "comfyui-AICG3D-K2MJ"

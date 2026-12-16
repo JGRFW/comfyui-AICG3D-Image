@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+*.pyc
+.DS_Store
+Thumbs.db
+*.log
+
+# 本机测试产物
+output/
+preview/
+*.tmp
