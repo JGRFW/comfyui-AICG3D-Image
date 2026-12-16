@@ -4,7 +4,7 @@
   "nodes": [
     {
       "id": 1,
-      "type": "AICG3D_K2MJ_ModelLoader",
+      "type": "AICG3D_Image_ModelLoader",
       "pos": [
         80,
         300
@@ -20,7 +20,7 @@
       "outputs": [
         {
           "name": "模型包",
-          "type": "K2MJ_MODEL",
+          "type": "AICG3D_IMAGE_MODEL",
           "links": [
             1
           ],
@@ -28,8 +28,8 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "AICG3D_K2MJ_ModelLoader",
-        "k2mjLoraRows": 6
+        "Node name for S&R": "AICG3D_Image_ModelLoader",
+        "imgLoraRows": 4
       },
       "widgets_values": [
         "Krea2\\Krea2-kreamania_v2_fp8.safetensors",
@@ -37,21 +37,21 @@
         "Krea2\\qwen3vl_4b_fp8_scaled.safetensors",
         "krea2",
         "Wan2_1_VAE_bf16.safetensors",
-        "Krea2\\loras\\krea2_10000.safetensors",
-        0.55,
-        true,
-        "Krea2\\loras\\krea2_xm_k20_texture.safetensors",
-        0.55,
-        true,
-        "Krea2\\loras\\krea2-Cc-MJ-风格滤镜.safetensors",
-        0.7,
+        "Krea2\\loras\\Purple_Graphics_KR2.safetensors",
+        0.85,
         true,
         "Krea2\\loras\\K2-MJ美学增强Afterlight_v1.safetensors",
-        0.5,
+        0.4,
         true,
-        "Krea2\\loras\\krea2-Cc-MJ-影视柔光.safetensors",
-        0.5,
+        "Krea2\\loras\\krea2-Cc-MJ-风格滤镜.safetensors",
+        0.35,
         true,
+        "无",
+        1.0,
+        false,
+        "无",
+        1.0,
+        false,
         "无",
         1.0,
         false,
@@ -68,7 +68,7 @@
     },
     {
       "id": 2,
-      "type": "AICG3D_K2MJ_Prompt",
+      "type": "AICG3D_Image_Prompt",
       "pos": [
         560,
         300
@@ -83,14 +83,14 @@
       "inputs": [
         {
           "name": "模型包",
-          "type": "K2MJ_MODEL",
+          "type": "AICG3D_IMAGE_MODEL",
           "link": 1
         }
       ],
       "outputs": [
         {
           "name": "渲染管线",
-          "type": "K2MJ_PIPE",
+          "type": "AICG3D_IMAGE_PIPE",
           "links": [
             2
           ],
@@ -98,13 +98,13 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "AICG3D_K2MJ_Prompt"
+        "Node name for S&R": "AICG3D_Image_Prompt"
       },
       "widgets_values": [
-        "一座建在海边悬崖上的白色灯塔，黄昏时刻，天空是粉紫色与金色的渐变晚霞，海浪拍打礁石溅起细碎水花，灯塔窗口透出温暖灯光，一只海鸥从画面右侧飞过。广角低机位仰拍，灯塔位于画面右侧三分线，电影级构图，体积光穿透云层，海面波光粼粼，画面通透锐利，丰富材质细节，极致光影，Midjourney 美学，大师级摄影作品，8K 超清。",
+        "先锋潮流平面设计海报，紫色与荧光渐变主色调，画面中央是一位戴着夸张几何墨镜的时尚青年半身像，周围环绕抽象液态金属图形、星形符号、棋盘格、粗体英文字母排版与发光描边，紫色、电光蓝与银色元素碰撞。丝网印刷与镭射材质质感，超现实拼贴构图，高对比度，Y2K 潮流美学，街头时尚杂志封面，视觉冲击力强，极致细节。",
         "",
         "1080p",
-        "1:1 方形",
+        "3:4 竖版",
         1024,
         1024,
         1,
@@ -113,7 +113,7 @@
     },
     {
       "id": 3,
-      "type": "AICG3D_K2MJ_Sampler",
+      "type": "AICG3D_Image_Sampler",
       "pos": [
         1040,
         300
@@ -128,7 +128,7 @@
       "inputs": [
         {
           "name": "渲染管线",
-          "type": "K2MJ_PIPE",
+          "type": "AICG3D_IMAGE_PIPE",
           "link": 2
         }
       ],
@@ -143,10 +143,10 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "AICG3D_K2MJ_Sampler"
+        "Node name for S&R": "AICG3D_Image_Sampler"
       },
       "widgets_values": [
-        630303,
+        6121212,
         "randomize",
         10,
         1.0,
@@ -206,7 +206,7 @@
         "Node name for S&R": "SaveImage"
       },
       "widgets_values": [
-        "K2MJ-03-MJAesthetic"
+        "AICG3D-Image-12-PurplePoster"
       ]
     },
     {
@@ -227,7 +227,7 @@
       "outputs": [],
       "properties": {},
       "widgets_values": [
-        "MJ 美学通用底方案（你原「超强文生图」同款五件套，已把失效的纹理 LoRA 文件名修正）\n\n- krea2_10000：0.55\n- krea2_xm_k20_texture：0.55（纹理质感）\n- Cc-MJ-风格滤镜：0.70\n- K2-MJ美学增强Afterlight：0.50\n- Cc-MJ-影视柔光：0.50\n\n画面：1080p · 1:1 方形｜euler + simple · 10 步 · CFG 1.0\n用法：万能方案，人物/风景/静物都能用，只换正面提示词即可。\n\n（模型/编码器/VAE 已固定为 本机 Krea2 套件；开关按需点开/关闭对应 LoRA 即可）"
+        "紫色潮流·Y2K 平面设计海报\n\n- Purple_Graphics_KR2：0.85（紫色潮流平面主风格）\n- K2-MJ美学增强Afterlight：0.40\n- Cc-MJ-风格滤镜：0.35\n\n画面：1080p · 3:4 竖版｜euler + simple · 10 步 · CFG 1.0\n用法：直接运行；把画面人物/文字排版内容换成你的海报主题即可。\n\n（模型/编码器/VAE 已固定为 本机 Krea2 套件；开关按需点开/关闭对应 LoRA 即可）"
       ]
     }
   ],
@@ -238,7 +238,7 @@
       0,
       2,
       0,
-      "K2MJ_MODEL"
+      "AICG3D_IMAGE_MODEL"
     ],
     [
       2,
@@ -246,7 +246,7 @@
       0,
       3,
       0,
-      "K2MJ_PIPE"
+      "AICG3D_IMAGE_PIPE"
     ],
     [
       3,

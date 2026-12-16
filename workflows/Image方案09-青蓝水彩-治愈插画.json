@@ -4,7 +4,7 @@
   "nodes": [
     {
       "id": 1,
-      "type": "AICG3D_K2MJ_ModelLoader",
+      "type": "AICG3D_Image_ModelLoader",
       "pos": [
         80,
         300
@@ -20,7 +20,7 @@
       "outputs": [
         {
           "name": "模型包",
-          "type": "K2MJ_MODEL",
+          "type": "AICG3D_IMAGE_MODEL",
           "links": [
             1
           ],
@@ -28,8 +28,8 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "AICG3D_K2MJ_ModelLoader",
-        "k2mjLoraRows": 6
+        "Node name for S&R": "AICG3D_Image_ModelLoader",
+        "imgLoraRows": 4
       },
       "widgets_values": [
         "Krea2\\Krea2-kreamania_v2_fp8.safetensors",
@@ -37,21 +37,21 @@
         "Krea2\\qwen3vl_4b_fp8_scaled.safetensors",
         "krea2",
         "Wan2_1_VAE_bf16.safetensors",
-        "Krea2\\loras\\Krea2-realism-V2.safetensors",
-        0.8,
+        "Krea2\\loras\\krea2_coolblue.safetensors",
+        0.95,
         true,
-        "Krea2\\loras\\krea2-Cc风情万种-人像.safetensors",
-        0.45,
-        true,
-        "Krea2\\loras\\krea2-Cc-MJ-风格滤镜.safetensors",
-        0.4,
-        true,
-        "Krea2\\loras\\krea2-Cc-MJ-影视柔光.safetensors",
+        "Krea2\\loras\\krea2_warmpastel.safetensors",
         0.4,
         true,
         "Krea2\\loras\\K2-MJ美学增强Afterlight_v1.safetensors",
-        0.35,
+        0.3,
         true,
+        "无",
+        1.0,
+        false,
+        "无",
+        1.0,
+        false,
         "无",
         1.0,
         false,
@@ -68,7 +68,7 @@
     },
     {
       "id": 2,
-      "type": "AICG3D_K2MJ_Prompt",
+      "type": "AICG3D_Image_Prompt",
       "pos": [
         560,
         300
@@ -83,14 +83,14 @@
       "inputs": [
         {
           "name": "模型包",
-          "type": "K2MJ_MODEL",
+          "type": "AICG3D_IMAGE_MODEL",
           "link": 1
         }
       ],
       "outputs": [
         {
           "name": "渲染管线",
-          "type": "K2MJ_PIPE",
+          "type": "AICG3D_IMAGE_PIPE",
           "links": [
             2
           ],
@@ -98,13 +98,13 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "AICG3D_K2MJ_Prompt"
+        "Node name for S&R": "AICG3D_Image_Prompt"
       },
       "widgets_values": [
-        "一位二十五岁左右的东方女性半身肖像，微卷黑长发被风轻轻吹起，身穿米白色针织毛衣，站在傍晚的城市天桥上微微侧头看向镜头，眼神温柔而坚定。85mm 人像镜头，浅景深，背景是虚化的金色城市灯光与车流。夕阳逆光勾勒发丝轮廓，暖橙色与青蓝色电影色调对比，真实细腻的皮肤纹理与毛孔，柔和胶片颗粒，高级时尚杂志封面，Midjourney 美学，极致细节，8K 超清。",
+        "teal watercolor illustration style，江南水乡烟雨清晨，一条乌篷船静静停在青石板桥下，白墙黛瓦的老屋沿河排开，红色的油纸伞点缀其间，柳枝轻垂，细雨在河面泛起涟漪。清透的青蓝色水彩晕染，湿画法水痕自然扩散，细腻留白与纸张纹理，柔和暖色点缀，清新治愈，绘本插画质感，诗意宁静的东方美学，极致细节。",
         "",
         "1080p",
-        "3:4 竖版",
+        "4:5 竖版",
         1024,
         1024,
         1,
@@ -113,7 +113,7 @@
     },
     {
       "id": 3,
-      "type": "AICG3D_K2MJ_Sampler",
+      "type": "AICG3D_Image_Sampler",
       "pos": [
         1040,
         300
@@ -128,7 +128,7 @@
       "inputs": [
         {
           "name": "渲染管线",
-          "type": "K2MJ_PIPE",
+          "type": "AICG3D_IMAGE_PIPE",
           "link": 2
         }
       ],
@@ -143,10 +143,10 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "AICG3D_K2MJ_Sampler"
+        "Node name for S&R": "AICG3D_Image_Sampler"
       },
       "widgets_values": [
-        610101,
+        690909,
         "randomize",
         10,
         1.0,
@@ -206,7 +206,7 @@
         "Node name for S&R": "SaveImage"
       },
       "widgets_values": [
-        "K2MJ-01-Portrait"
+        "AICG3D-Image-09-Watercolor"
       ]
     },
     {
@@ -227,7 +227,7 @@
       "outputs": [],
       "properties": {},
       "widgets_values": [
-        "人像写真主力方案（真实皮肤+电影光）\n\n- Krea2-realism-V2：0.80（写实底子，人脸自然）\n- Cc风情万种-人像：0.45\n- Cc-MJ-风格滤镜：0.40\n- Cc-MJ-影视柔光：0.40\n- K2-MJ美学增强Afterlight：0.35\n\n画面：1080p · 3:4 竖版｜euler + simple · 10 步 · CFG 1.0\n用法：直接运行即可出图；把正面提示词换成你的人物描述，LoRA 不用动。想更真实可把 realism 拉到 1.0～1.2。\n\n（模型/编码器/VAE 已固定为 本机 Krea2 套件；开关按需点开/关闭对应 LoRA 即可）"
+        "青蓝水彩·治愈系插画\n\n- krea2_coolblue：0.95（触发词 teal watercolor illustration style，已写进提示词开头）\n- krea2_warmpastel：0.40（暖色粉彩平衡）\n- K2-MJ美学增强Afterlight：0.30\n\n画面：1080p · 4:5 竖版｜euler + simple · 10 步 · CFG 1.0\n用法：直接运行；保留开头英文触发短语，换主体描述即可。\n\n（模型/编码器/VAE 已固定为 本机 Krea2 套件；开关按需点开/关闭对应 LoRA 即可）"
       ]
     }
   ],
@@ -238,7 +238,7 @@
       0,
       2,
       0,
-      "K2MJ_MODEL"
+      "AICG3D_IMAGE_MODEL"
     ],
     [
       2,
@@ -246,7 +246,7 @@
       0,
       3,
       0,
-      "K2MJ_PIPE"
+      "AICG3D_IMAGE_PIPE"
     ],
     [
       3,

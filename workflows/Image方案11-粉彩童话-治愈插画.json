@@ -4,7 +4,7 @@
   "nodes": [
     {
       "id": 1,
-      "type": "AICG3D_K2MJ_ModelLoader",
+      "type": "AICG3D_Image_ModelLoader",
       "pos": [
         80,
         300
@@ -20,7 +20,7 @@
       "outputs": [
         {
           "name": "模型包",
-          "type": "K2MJ_MODEL",
+          "type": "AICG3D_IMAGE_MODEL",
           "links": [
             1
           ],
@@ -28,8 +28,8 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "AICG3D_K2MJ_ModelLoader",
-        "k2mjLoraRows": 4
+        "Node name for S&R": "AICG3D_Image_ModelLoader",
+        "imgLoraRows": 4
       },
       "widgets_values": [
         "Krea2\\Krea2-kreamania_v2_fp8.safetensors",
@@ -68,7 +68,7 @@
     },
     {
       "id": 2,
-      "type": "AICG3D_K2MJ_Prompt",
+      "type": "AICG3D_Image_Prompt",
       "pos": [
         560,
         300
@@ -83,14 +83,14 @@
       "inputs": [
         {
           "name": "模型包",
-          "type": "K2MJ_MODEL",
+          "type": "AICG3D_IMAGE_MODEL",
           "link": 1
         }
       ],
       "outputs": [
         {
           "name": "渲染管线",
-          "type": "K2MJ_PIPE",
+          "type": "AICG3D_IMAGE_PIPE",
           "links": [
             2
           ],
@@ -98,7 +98,7 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "AICG3D_K2MJ_Prompt"
+        "Node name for S&R": "AICG3D_Image_Prompt"
       },
       "widgets_values": [
         "柔和粉彩色调的治愈系童话插画，春天的原野上，一个戴草帽的小女孩蹲在地上给一只橘色小猫系上蝴蝶结，周围开满雏菊、郁金香与蒲公英，远处有风车和小木屋，天空飘着棉花糖般的云朵。温暖的奶油黄、蜜桃粉与浅薄荷绿配色，蜡笔与水彩混合的柔和笔触，圆润可爱的造型，温柔梦幻的光线，童话绘本封面，日系治愈插画，极致细节。",
@@ -113,7 +113,7 @@
     },
     {
       "id": 3,
-      "type": "AICG3D_K2MJ_Sampler",
+      "type": "AICG3D_Image_Sampler",
       "pos": [
         1040,
         300
@@ -128,7 +128,7 @@
       "inputs": [
         {
           "name": "渲染管线",
-          "type": "K2MJ_PIPE",
+          "type": "AICG3D_IMAGE_PIPE",
           "link": 2
         }
       ],
@@ -143,7 +143,7 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "AICG3D_K2MJ_Sampler"
+        "Node name for S&R": "AICG3D_Image_Sampler"
       },
       "widgets_values": [
         6111111,
@@ -206,7 +206,7 @@
         "Node name for S&R": "SaveImage"
       },
       "widgets_values": [
-        "K2MJ-11-Pastel"
+        "AICG3D-Image-11-Pastel"
       ]
     },
     {
@@ -238,7 +238,7 @@
       0,
       2,
       0,
-      "K2MJ_MODEL"
+      "AICG3D_IMAGE_MODEL"
     ],
     [
       2,
@@ -246,7 +246,7 @@
       0,
       3,
       0,
-      "K2MJ_PIPE"
+      "AICG3D_IMAGE_PIPE"
     ],
     [
       3,

@@ -1,25 +1,25 @@
 /* ==========================================================================
-   comfyui-AICG3D-K2MJ · 节点界面
+   comfyui-AICG3D-Image · 节点界面
    版权所有 (C) 2026 JGRFW。Apache-2.0。
 
-   1) Krea2-K2MJ Aicg加载器：LoRA 区改成一个面板，每路一行
+   1) AICG3D-Image 加载器：LoRA 区改成一个面板，每路一行
       「序号 + LoRA 选择 + 强度数值 + 启用开关」，行数可自由增减（1~9 行）。
-   2) Krea2-K2MJ 提示词与尺寸：整套控件画成面板
+   2) AICG3D-Image 提示词与尺寸：整套控件画成面板
       正面提示词（大框）、负面提示词（两行）、分辨率 / 宽高比、
       宽度 / 高度（只在选「自定义」时出现）、批次、条件重平衡，
       并实时显示换算后的实际输出尺寸。
-   3) Krea2-K2MJ 采样器：顶部「辅助参数」折叠区，把降噪、添加噪声、
+   3) AICG3D-Image 采样器：顶部「辅助参数」折叠区，把降噪、添加噪声、
       起始步数、结束步数、返回剩余噪声收进一个开关；收起时数值仍生效。
-   4) Krea2-K2MJ Aicg加载器：最顶端「预设风格」下拉，一键套用 13 套
+   4) AICG3D-Image 加载器：最顶端「预设风格」下拉，一键套用 13 套
       预调好的 LoRA 组合与强度；只改 LoRA，主模型 / 文本编码器 / VAE 不动。
       手动改动任意一路 LoRA 后自动回到「手动调整」。
    ========================================================================== */
 
 import { app } from "../../../scripts/app.js";
 
-const LOADER_CLASS = "AICG3D_K2MJ_ModelLoader";
-const PROMPT_CLASS = "AICG3D_K2MJ_Prompt";
-const SAMPLER_CLASS = "AICG3D_K2MJ_Sampler";
+const LOADER_CLASS = "AICG3D_Image_ModelLoader";
+const PROMPT_CLASS = "AICG3D_Image_Prompt";
+const SAMPLER_CLASS = "AICG3D_Image_Sampler";
 
 const SLOT_COUNT = 9;          // 后端提供的 LoRA 槽位上限
 const DEFAULT_ROWS = 3;        // 新节点默认展开几行
@@ -109,7 +109,7 @@ function setWidgetValue(node, name, value) {
     try {
         widget.callback?.(value, app.canvas, node, [0, 0], null);
     } catch (error) {
-        console.error("[K2MJ]", error);
+        console.error("[AICG3D-Image]", error);
     }
     node?.setDirtyCanvas?.(true, true);
     app.graph?.setDirtyCanvas?.(true, true);
@@ -179,7 +179,7 @@ function autoHideWidgets(nodeType, names) {
             const name = widget?.name ?? (typeof args[1] === "string" ? args[1] : "");
             if (name && list.has(name)) hideWidget(widget);
         } catch (error) {
-            console.error("[K2MJ]", error);
+            console.error("[AICG3D-Image]", error);
         }
         return widget;
     };
@@ -200,16 +200,16 @@ function fitNode(node, minHeight) {
         const width = Math.max(node.size?.[0] || 0, NODE_MIN_WIDTH);
         node.setSize?.([width, Math.max(node.size?.[1] || 0, height)]);
     } catch (error) {
-        console.error("[K2MJ]", error);
+        console.error("[AICG3D-Image]", error);
     }
 }
 
 /* -------------------------------- 样式 -------------------------------- */
 
 function ensureStyle() {
-    if (document.getElementById("k2mj-style")) return;
+    if (document.getElementById("img-style")) return;
     const style = document.createElement("style");
-    style.id = "k2mj-style";
+    style.id = "img-style";
     style.textContent = `
 .k2-panel{display:flex;flex-direction:column;gap:5px;padding:8px 9px;box-sizing:border-box;
   width:100%;font-size:11px;color:#dcdcdc;overflow:hidden}
@@ -347,7 +347,7 @@ function buildLoraPanel(node, onManual) {
 
     function storeRows() {
         node.properties = node.properties || {};
-        node.properties.k2mjLoraRows = visible;
+        node.properties.imgLoraRows = visible;
     }
 
     function setVisible(next) {
@@ -388,7 +388,7 @@ function buildLoraPanel(node, onManual) {
             const name = String(nameWidget(row.index)?.value ?? "");
             if (name && name !== "无") filled = row.index;
         }
-        const saved = Number(preferred ?? node.properties?.k2mjLoraRows ?? 0);
+        const saved = Number(preferred ?? node.properties?.imgLoraRows ?? 0);
         const want = Math.max(1, Math.min(SLOT_COUNT, Math.max(filled, saved || DEFAULT_ROWS)));
         visible = want;
         storeRows();
@@ -473,12 +473,12 @@ function buildPresetPanel(node, built) {
         if (select.value === PRESET_MANUAL) return;
         select.value = PRESET_MANUAL;
         node.properties = node.properties || {};
-        node.properties.k2mjPreset = PRESET_MANUAL;
+        node.properties.imgPreset = PRESET_MANUAL;
     }
 
     /** 载入工作流时，按保存的属性显示当前预设（只显示，不重写 LoRA 值） */
     function show() {
-        const saved = node.properties?.k2mjPreset;
+        const saved = node.properties?.imgPreset;
         if (saved && options.includes(saved)) select.value = saved;
     }
 
@@ -511,14 +511,14 @@ function buildPresetPanel(node, built) {
         built.setVisible(Math.max(DEFAULT_ROWS, Math.min(SLOT_COUNT, lastUsed + 1)));
         built.sync();
         node.properties = node.properties || {};
-        node.properties.k2mjPreset = label;
+        node.properties.imgPreset = label;
     }
 
     select.addEventListener("pointerdown", (event) => event.stopPropagation());
     select.addEventListener("change", () => {
         if (select.value === PRESET_MANUAL) {
             node.properties = node.properties || {};
-            node.properties.k2mjPreset = PRESET_MANUAL;
+            node.properties.imgPreset = PRESET_MANUAL;
             return;
         }
         apply(select.value);
@@ -544,7 +544,7 @@ function installLoader(nodeType, nodeData) {
         const missing = hiddenNames.filter((name) => !widgetOf(node, name));
         if (missing.length) {
             node.__k2LoaderSetup = true;
-            console.warn(`[K2MJ] 加载器面板已跳过：缺少控件 ${missing.join("、")}`);
+            console.warn(`[AICG3D-Image] 加载器面板已跳过：缺少控件 ${missing.join("、")}`);
             return;
         }
 
@@ -555,14 +555,14 @@ function installLoader(nodeType, nodeData) {
         try {
             built = buildLoraPanel(node, markManual);
         } catch (error) {
-            console.error("[K2MJ] LoRA 面板构建失败", error);
+            console.error("[AICG3D-Image] LoRA 面板构建失败", error);
             return;
         }
 
         try {
             presetBuilt = buildPresetPanel(node, built);
         } catch (error) {
-            console.error("[K2MJ] 预设面板构建失败", error);
+            console.error("[AICG3D-Image] 预设面板构建失败", error);
             presetBuilt = null;
         }
 
@@ -573,7 +573,7 @@ function installLoader(nodeType, nodeData) {
                 getMinHeight: () => built.panelHeight(),
             });
         } catch (error) {
-            console.error("[K2MJ] LoRA 面板挂载失败", error);
+            console.error("[AICG3D-Image] LoRA 面板挂载失败", error);
         }
         if (!domWidget) return;
 
@@ -601,7 +601,7 @@ function installLoader(nodeType, nodeData) {
                     if (at !== 0) list.unshift(presetWidget);
                 }
             } catch (error) {
-                console.error("[K2MJ] 预设面板挂载失败", error);
+                console.error("[AICG3D-Image] 预设面板挂载失败", error);
                 presetWidget = null;
             }
         }
@@ -637,7 +637,7 @@ function installLoader(nodeType, nodeData) {
                     presetBuilt?.show();
                     fitNode(node, built.panelHeight() + PRESET_H + 170);
                 } catch (error) {
-                    console.error("[K2MJ]", error);
+                    console.error("[AICG3D-Image]", error);
                 }
             }, delay);
         }
@@ -647,7 +647,7 @@ function installLoader(nodeType, nodeData) {
         const original = nodeType.prototype[name];
         nodeType.prototype[name] = function (...args) {
             const result = original?.apply(this, args);
-            try { after(this, args); } catch (error) { console.error("[K2MJ]", error); }
+            try { after(this, args); } catch (error) { console.error("[AICG3D-Image]", error); }
             return result;
         };
     };
@@ -660,10 +660,10 @@ function installLoader(nodeType, nodeData) {
             setTimeout(() => {
                 try {
                     migrateLegacySlots(node);
-                    node.__k2LoaderRestore?.(args?.[0]?.properties?.k2mjLoraRows);
+                    node.__k2LoaderRestore?.(args?.[0]?.properties?.imgLoraRows);
                     node.__k2PresetShow?.();
                 } catch (error) {
-                    console.error("[K2MJ]", error);
+                    console.error("[AICG3D-Image]", error);
                 }
             }, delay);
         }
@@ -842,7 +842,7 @@ function installPrompt(nodeType, nodeData) {
         const missing = hiddenNames.filter((name) => !widgetOf(node, name));
         if (missing.length) {
             node.__k2PromptSetup = true;
-            console.warn(`[K2MJ] 提示词面板已跳过：缺少控件 ${missing.join("、")}`);
+            console.warn(`[AICG3D-Image] 提示词面板已跳过：缺少控件 ${missing.join("、")}`);
             return;
         }
 
@@ -850,7 +850,7 @@ function installPrompt(nodeType, nodeData) {
         try {
             built = buildPromptPanel(node);
         } catch (error) {
-            console.error("[K2MJ] 提示词面板构建失败", error);
+            console.error("[AICG3D-Image] 提示词面板构建失败", error);
             return;
         }
 
@@ -861,7 +861,7 @@ function installPrompt(nodeType, nodeData) {
                 getMinHeight: () => built.panelHeight(),
             });
         } catch (error) {
-            console.error("[K2MJ] 提示词面板挂载失败", error);
+            console.error("[AICG3D-Image] 提示词面板挂载失败", error);
         }
         if (!domWidget) return;
 
@@ -889,7 +889,7 @@ function installPrompt(nodeType, nodeData) {
                     built.sync();
                     fitNode(node, built.panelHeight());
                 } catch (error) {
-                    console.error("[K2MJ]", error);
+                    console.error("[AICG3D-Image]", error);
                 }
             }, delay);
         }
@@ -899,7 +899,7 @@ function installPrompt(nodeType, nodeData) {
         const original = nodeType.prototype[name];
         nodeType.prototype[name] = function (...args) {
             const result = original?.apply(this, args);
-            try { after(this, args); } catch (error) { console.error("[K2MJ]", error); }
+            try { after(this, args); } catch (error) { console.error("[AICG3D-Image]", error); }
             return result;
         };
     };
@@ -910,7 +910,7 @@ function installPrompt(nodeType, nodeData) {
         setup(node);
         for (const delay of [0, 200, 800]) {
             setTimeout(() => {
-                try { node.__k2PromptSync?.(); } catch (error) { console.error("[K2MJ]", error); }
+                try { node.__k2PromptSync?.(); } catch (error) { console.error("[AICG3D-Image]", error); }
             }, delay);
         }
     });
@@ -1065,7 +1065,7 @@ function installSampler(nodeType, nodeData) {
         const missing = ASSIST_NAMES.filter((name) => !widgetOf(node, name));
         if (missing.length) {
             node.__k2SamplerSetup = true;
-            console.warn(`[K2MJ] 采样器辅助面板已跳过：缺少控件 ${missing.join("、")}`);
+            console.warn(`[AICG3D-Image] 采样器辅助面板已跳过：缺少控件 ${missing.join("、")}`);
             return;
         }
 
@@ -1073,7 +1073,7 @@ function installSampler(nodeType, nodeData) {
         try {
             built = buildAssistPanel(node);
         } catch (error) {
-            console.error("[K2MJ] 采样器辅助面板构建失败", error);
+            console.error("[AICG3D-Image] 采样器辅助面板构建失败", error);
             return;
         }
 
@@ -1085,7 +1085,7 @@ function installSampler(nodeType, nodeData) {
                 getMaxHeight: () => built.panelHeight(),   // 禁止面板随节点拉伸而变高
             });
         } catch (error) {
-            console.error("[K2MJ] 采样器辅助面板挂载失败", error);
+            console.error("[AICG3D-Image] 采样器辅助面板挂载失败", error);
         }
         if (!domWidget) return;
 
@@ -1109,7 +1109,7 @@ function installSampler(nodeType, nodeData) {
                 if (at > 0) list.splice(at, 1);
                 if (at !== 0) list.unshift(domWidget);
             }
-        } catch (error) { console.error("[K2MJ]", error); }
+        } catch (error) { console.error("[AICG3D-Image]", error); }
 
         node.__k2SamplerSetup = true;
         node.__k2SamplerPanel = built.panel;
@@ -1126,7 +1126,7 @@ function installSampler(nodeType, nodeData) {
                 const width = node.size?.[0] || NODE_MIN_WIDTH;
                 const next = Math.max(120, (node.size?.[1] || 0) - shrink + ASSIST_COLLAPSED);
                 node.setSize?.([width, next]);
-            } catch (error) { console.error("[K2MJ]", error); }
+            } catch (error) { console.error("[AICG3D-Image]", error); }
         };
 
         for (const delay of [0, 300, 1200]) {
@@ -1136,7 +1136,7 @@ function installSampler(nodeType, nodeData) {
                         node.widgets.unshift(domWidget);
                     }
                     built.sync();
-                } catch (error) { console.error("[K2MJ]", error); }
+                } catch (error) { console.error("[AICG3D-Image]", error); }
             }, delay);
         }
         node.__k2SamplerTighten = tighten;
@@ -1146,7 +1146,7 @@ function installSampler(nodeType, nodeData) {
         const original = nodeType.prototype[name];
         nodeType.prototype[name] = function (...args) {
             const result = original?.apply(this, args);
-            try { after(this, args); } catch (error) { console.error("[K2MJ]", error); }
+            try { after(this, args); } catch (error) { console.error("[AICG3D-Image]", error); }
             return result;
         };
     };
@@ -1160,17 +1160,17 @@ function installSampler(nodeType, nodeData) {
                 try {
                     node.__k2SamplerSync?.();
                     if (delay === 200) node.__k2SamplerTighten?.();
-                } catch (error) { console.error("[K2MJ]", error); }
+                } catch (error) { console.error("[AICG3D-Image]", error); }
             }, delay);
         }
     });
 }
 
 app.registerExtension({
-    name: "AICG3D.K2MJ",
+    name: "AICG3D.Image",
     setup() {
         ensureStyle();
-        console.info("[K2MJ] 界面已加载：LoRA 可增删（1~9 行）+ 提示词面板");
+        console.info("[AICG3D-Image] 界面已加载：LoRA 可增删（1~9 行）+ 提示词面板");
     },
     beforeRegisterNodeDef(nodeType, nodeData) {
         installLoader(nodeType, nodeData);

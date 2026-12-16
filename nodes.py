@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
 """
-comfyui-AICG3D-K2MJ —— Krea2-K2MJ 三节点极速出图工作台
+comfyui-AICG3D-Image —— AICG3D-Image 三节点极速出图工作台
 
 版权所有 (C) 2026 JGRFW（https://github.com/JGRFW）。
 本插件全部代码（含文本条件分层调强模块）均为本插件原创实现，依据 Apache License 2.0 发布。
 
 一条线出图：
-  Krea2-K2MJ Aicg加载器 ─模型包→ Krea2-K2MJ 提示词与尺寸 ─渲染管线→ Krea2-K2MJ 采样器 ─图像→ 保存图像
+  AICG3D-Image 加载器 ─模型包→ AICG3D-Image 提示词与尺寸 ─渲染管线→ AICG3D-Image 采样器 ─图像→ 保存图像
 """
 import math
 from typing import List, Optional, Sequence
@@ -33,7 +33,7 @@ from nodes import (
 # ---------------------------------------------------------------------------
 NONE_LORA = "无"
 LORA_SLOT_COUNT = 9
-CATEGORY = "AICG3D/K2MJ"
+CATEGORY = "AICG3D/Image"
 
 # 默认偏好文件（在你的机器上存在则自动选为默认值，不存在则取列表第一项）
 _PREFER = {
@@ -183,9 +183,9 @@ def _calc_size(resolution: str, aspect: str, custom_w: int, custom_h: int):
 
 
 # ===========================================================================
-# 节点一：Krea2-K2MJ Aicg加载器（主模型 + CLIP + VAE + 最多 9 路 LoRA）
+# 节点一：AICG3D-Image 加载器（主模型 + CLIP + VAE + 最多 9 路 LoRA）
 # ===========================================================================
-class AICG3D_K2MJ_ModelLoader:
+class AICG3D_Image_ModelLoader:
     @classmethod
     def INPUT_TYPES(cls):
         unets = _file_list("diffusion_models")
@@ -223,11 +223,11 @@ class AICG3D_K2MJ_ModelLoader:
 
         return {"required": required}
 
-    RETURN_TYPES = ("K2MJ_MODEL",)
+    RETURN_TYPES = ("AICG3D_IMAGE_MODEL",)
     RETURN_NAMES = ("模型包",)
     FUNCTION = "load"
     CATEGORY = CATEGORY
-    DESCRIPTION = "Krea2-K2MJ 一体化模型加载：主模型 + 文本编码器 + VAE + 最多 9 路 LoRA（每路选择/强度/开关一行），一条线输出模型包。"
+    DESCRIPTION = "AICG3D-Image 一体化模型加载：主模型 + 文本编码器 + VAE + 最多 9 路 LoRA（每路选择/强度/开关一行），一条线输出模型包。"
 
     def load(self, 主模型, 精度, 文本编码器, 编码器类型, VAE, **kwargs):
         model = UNETLoader().load_unet(主模型, 精度)[0]
@@ -249,14 +249,14 @@ class AICG3D_K2MJ_ModelLoader:
 
 
 # ===========================================================================
-# 节点二：Krea2-K2MJ 提示词与尺寸（提示词编码 + 分辨率/宽高比 + 空潜空间）
+# 节点二：AICG3D-Image 提示词与尺寸（提示词编码 + 分辨率/宽高比 + 空潜空间）
 # ===========================================================================
-class AICG3D_K2MJ_Prompt:
+class AICG3D_Image_Prompt:
     @classmethod
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "模型包": ("K2MJ_MODEL", {"tooltip": "来自「Krea2-K2MJ Aicg加载器」的模型包"}),
+                "模型包": ("AICG3D_IMAGE_MODEL", {"tooltip": "来自「AICG3D-Image 加载器」的模型包"}),
                 "正面提示词": (
                     "STRING",
                     {"multiline": True, "default": "", "tooltip": "想画什么就写什么，支持中文"},
@@ -277,11 +277,11 @@ class AICG3D_K2MJ_Prompt:
             }
         }
 
-    RETURN_TYPES = ("K2MJ_PIPE",)
+    RETURN_TYPES = ("AICG3D_IMAGE_PIPE",)
     RETURN_NAMES = ("渲染管线",)
     FUNCTION = "run"
     CATEGORY = CATEGORY
-    DESCRIPTION = "Krea2-K2MJ 提示词与尺寸：文本编码 + 分层调强 + 分辨率（480p~4K，可自定义宽高）+ 空潜空间，一条线输出渲染管线。"
+    DESCRIPTION = "AICG3D-Image 提示词与尺寸：文本编码 + 分层调强 + 分辨率（480p~4K，可自定义宽高）+ 空潜空间，一条线输出渲染管线。"
 
     def run(self, 模型包, 正面提示词, 负面提示词, 分辨率, 宽高比, 宽度, 高度, 批次, 条件重平衡):
         clip = 模型包["clip"]
@@ -397,7 +397,7 @@ def _build_previewer(model):
                 taesd = lp.TAESD(None, path, latent_channels=latent_format.latent_channels).to(device)
                 return lp.TAESDPreviewerImpl(taesd)
     except Exception as error:
-        print(f"[K2MJ] TAESD 预览器不可用，改用潜空间投影：{error}")
+        print(f"[AICG3D-Image] TAESD 预览器不可用，改用潜空间投影：{error}")
 
     # 退路：用潜空间 RGB 投影系数直接上色（标准 auto 预览的做法）
     try:
@@ -408,7 +408,7 @@ def _build_previewer(model):
                 getattr(latent_format, "latent_rgb_factors_reshape", None),
             )
     except Exception as error:
-        print(f"[K2MJ] 潜空间预览器不可用：{error}")
+        print(f"[AICG3D-Image] 潜空间预览器不可用：{error}")
 
     return None
 
@@ -483,9 +483,9 @@ def _sample_with_preview(model, seed, steps, cfg, sampler_name, scheduler, posit
 
 
 # ===========================================================================
-# 节点三：Krea2-K2MJ 采样器（全部高级采样参数 + 采样预览 + VOSR2 超分放大）+ VAE 解码
+# 节点三：AICG3D-Image 采样器（全部高级采样参数 + 采样预览 + VOSR2 超分放大）+ VAE 解码
 # ===========================================================================
-class AICG3D_K2MJ_Sampler:
+class AICG3D_Image_Sampler:
     @classmethod
     def INPUT_TYPES(cls):
         samplers = list(comfy.samplers.KSampler.SAMPLERS)
@@ -499,7 +499,7 @@ class AICG3D_K2MJ_Sampler:
 
         return {
             "required": {
-                "渲染管线": ("K2MJ_PIPE", {"tooltip": "来自「Krea2-K2MJ 提示词与尺寸」的渲染管线"}),
+                "渲染管线": ("AICG3D_IMAGE_PIPE", {"tooltip": "来自「AICG3D-Image 提示词与尺寸」的渲染管线"}),
                 "随机种": (
                     "INT",
                     {"default": 0, "min": 0, "max": 0xFFFFFFFFFFFFFFFF, "control_after_generate": True, "tooltip": "随机种子"},
@@ -532,7 +532,7 @@ class AICG3D_K2MJ_Sampler:
     RETURN_NAMES = ("图像",)
     FUNCTION = "run"
     CATEGORY = CATEGORY
-    DESCRIPTION = "Krea2-K2MJ 采样器：种子/步数/CFG/采样器/调度器/降噪 + 全部高级采样参数，内部完成采样与 VAE 解码；可开采样预览实时看过程，可开 VOSR2 超分放大直出高清大图。"
+    DESCRIPTION = "AICG3D-Image 采样器：种子/步数/CFG/采样器/调度器/降噪 + 全部高级采样参数，内部完成采样与 VAE 解码；可开采样预览实时看过程，可开 VOSR2 超分放大直出高清大图。"
 
     def run(self, 渲染管线, 随机种, 步数, CFG, 采样器, 调度器, 降噪, 添加噪声, 起始步数, 结束步数, 返回剩余噪声, 超分放大, 超分倍数, 采样预览):
         add_noise = "enable" if 添加噪声 == "开启" else "disable"
@@ -587,13 +587,13 @@ class AICG3D_K2MJ_Sampler:
 # 注册表
 # ---------------------------------------------------------------------------
 NODE_CLASS_MAPPINGS = {
-    "AICG3D_K2MJ_ModelLoader": AICG3D_K2MJ_ModelLoader,
-    "AICG3D_K2MJ_Prompt": AICG3D_K2MJ_Prompt,
-    "AICG3D_K2MJ_Sampler": AICG3D_K2MJ_Sampler,
+    "AICG3D_Image_ModelLoader": AICG3D_Image_ModelLoader,
+    "AICG3D_Image_Prompt": AICG3D_Image_Prompt,
+    "AICG3D_Image_Sampler": AICG3D_Image_Sampler,
 }
 
 NODE_DISPLAY_NAME_MAPPINGS = {
-    "AICG3D_K2MJ_ModelLoader": "Krea2-K2MJ Aicg加载器",
-    "AICG3D_K2MJ_Prompt": "Krea2-K2MJ 提示词与尺寸",
-    "AICG3D_K2MJ_Sampler": "Krea2-K2MJ 采样器",
+    "AICG3D_Image_ModelLoader": "AICG3D-Image 加载器",
+    "AICG3D_Image_Prompt": "AICG3D-Image 提示词与尺寸",
+    "AICG3D_Image_Sampler": "AICG3D-Image 采样器",
 }

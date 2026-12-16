@@ -4,7 +4,7 @@
   "nodes": [
     {
       "id": 1,
-      "type": "AICG3D_K2MJ_ModelLoader",
+      "type": "AICG3D_Image_ModelLoader",
       "pos": [
         80,
         300
@@ -20,7 +20,7 @@
       "outputs": [
         {
           "name": "模型包",
-          "type": "K2MJ_MODEL",
+          "type": "AICG3D_IMAGE_MODEL",
           "links": [
             1
           ],
@@ -28,8 +28,8 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "AICG3D_K2MJ_ModelLoader",
-        "k2mjLoraRows": 6
+        "Node name for S&R": "AICG3D_Image_ModelLoader",
+        "imgLoraRows": 4
       },
       "widgets_values": [
         "Krea2\\Krea2-kreamania_v2_fp8.safetensors",
@@ -37,21 +37,21 @@
         "Krea2\\qwen3vl_4b_fp8_scaled.safetensors",
         "krea2",
         "Wan2_1_VAE_bf16.safetensors",
-        "Krea2\\loras\\Krea2-realism-V2.safetensors",
-        0.75,
+        "Krea2\\loras\\retroanime.safetensors",
+        1.0,
         true,
         "Krea2\\loras\\K2-MJ美学增强Afterlight_v1.safetensors",
-        0.5,
-        true,
-        "Krea2\\loras\\GLOWk2_epoch_4.safetensors",
-        0.45,
-        true,
-        "Krea2\\loras\\krea2_xm_k20_texture.safetensors",
-        0.5,
+        0.3,
         true,
         "Krea2\\loras\\krea2-Cc-MJ-影视柔光.safetensors",
-        0.4,
+        0.3,
         true,
+        "无",
+        1.0,
+        false,
+        "无",
+        1.0,
+        false,
         "无",
         1.0,
         false,
@@ -68,7 +68,7 @@
     },
     {
       "id": 2,
-      "type": "AICG3D_K2MJ_Prompt",
+      "type": "AICG3D_Image_Prompt",
       "pos": [
         560,
         300
@@ -83,14 +83,14 @@
       "inputs": [
         {
           "name": "模型包",
-          "type": "K2MJ_MODEL",
+          "type": "AICG3D_IMAGE_MODEL",
           "link": 1
         }
       ],
       "outputs": [
         {
           "name": "渲染管线",
-          "type": "K2MJ_PIPE",
+          "type": "AICG3D_IMAGE_PIPE",
           "links": [
             2
           ],
@@ -98,22 +98,22 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "AICG3D_K2MJ_Prompt"
+        "Node name for S&R": "AICG3D_Image_Prompt"
       },
       "widgets_values": [
-        "一款精致的琥珀色玻璃香水瓶静置在深色大理石台面上，瓶身切割面折射出细腻光芒，瓶口系着黑色丝带，旁边点缀几朵白色山茶花与晶莹水珠，台面有浅水倒影。暗调棚拍背景，一束硬质聚光灯从侧后方打来，在瓶身形成通透的焦散光斑与轮廓高光，冷暖对比色调，商业广告产品摄影，微距镜头，水珠与玻璃质感逼真，极致光影与细节，8K 超清。",
+        "Purple retro anime style，90 年代赛璐璐动画画面，放学后的教学楼天台，一位穿水手服的少女双手扶着铁丝网，望向远处被晚霞染成橘粉色的城市天际线，积雨云高耸，电线上停着几只麻雀，飞机云划过天空。复古动画粗颗粒胶片质感，明亮通透的色彩，手绘背景的细腻笔触，逆光下发丝泛着金边，怀旧青春气息，经典日系动画电影截图，极致细节。",
         "",
         "1080p",
-        "1:1 方形",
+        "16:9 横屏",
         1024,
         1024,
         1,
-        "细节增强"
+        "均衡(推荐)"
       ]
     },
     {
       "id": 3,
-      "type": "AICG3D_K2MJ_Sampler",
+      "type": "AICG3D_Image_Sampler",
       "pos": [
         1040,
         300
@@ -128,7 +128,7 @@
       "inputs": [
         {
           "name": "渲染管线",
-          "type": "K2MJ_PIPE",
+          "type": "AICG3D_IMAGE_PIPE",
           "link": 2
         }
       ],
@@ -143,14 +143,14 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "AICG3D_K2MJ_Sampler"
+        "Node name for S&R": "AICG3D_Image_Sampler"
       },
       "widgets_values": [
-        6101010,
+        660606,
         "randomize",
         10,
         1.0,
-        "dpmpp_2m_sde",
+        "euler",
         "simple",
         1.0,
         "开启",
@@ -206,7 +206,7 @@
         "Node name for S&R": "SaveImage"
       },
       "widgets_values": [
-        "K2MJ-10-Product"
+        "AICG3D-Image-06-RetroAnime"
       ]
     },
     {
@@ -227,7 +227,7 @@
       "outputs": [],
       "properties": {},
       "widgets_values": [
-        "商业产品·高级静物广告片\n\n- Krea2-realism-V2：0.75（真实材质与倒影）\n- K2-MJ美学增强Afterlight：0.50\n- GLOWk2：0.45（高光/焦散光斑）\n- krea2_xm_k20_texture：0.50（玻璃/金属/水珠质感）\n- Cc-MJ-影视柔光：0.40\n\n画面：1080p · 1:1 方形｜dpmpp_2m_sde + simple · 10 步 · CFG 1.0 · 条件重平衡=细节增强\n用法：直接运行；把产品描述换成你的商品即可（香水、手表、饮料、化妆品都适用）。\n\n（模型/编码器/VAE 已固定为 本机 Krea2 套件；开关按需点开/关闭对应 LoRA 即可）"
+        "90 年代复古动漫·赛璐璐风（Krea 官方 retroanime LoRA）\n\n- retroanime：1.00（触发词 Purple retro anime style，已写进提示词开头）\n- K2-MJ美学增强Afterlight：0.30\n- Cc-MJ-影视柔光：0.30\n\n画面：1080p · 16:9 横屏｜euler + simple · 10 步 · CFG 1.0\n用法：直接运行；主体换成你想要的角色/场景，保留开头英文触发短语即可。\n\n（模型/编码器/VAE 已固定为 本机 Krea2 套件；开关按需点开/关闭对应 LoRA 即可）"
       ]
     }
   ],
@@ -238,7 +238,7 @@
       0,
       2,
       0,
-      "K2MJ_MODEL"
+      "AICG3D_IMAGE_MODEL"
     ],
     [
       2,
@@ -246,7 +246,7 @@
       0,
       3,
       0,
-      "K2MJ_PIPE"
+      "AICG3D_IMAGE_PIPE"
     ],
     [
       3,

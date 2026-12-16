@@ -4,7 +4,7 @@
   "nodes": [
     {
       "id": 1,
-      "type": "AICG3D_K2MJ_ModelLoader",
+      "type": "AICG3D_Image_ModelLoader",
       "pos": [
         80,
         300
@@ -20,7 +20,7 @@
       "outputs": [
         {
           "name": "模型包",
-          "type": "K2MJ_MODEL",
+          "type": "AICG3D_IMAGE_MODEL",
           "links": [
             1
           ],
@@ -28,8 +28,8 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "AICG3D_K2MJ_ModelLoader",
-        "k2mjLoraRows": 6
+        "Node name for S&R": "AICG3D_Image_ModelLoader",
+        "imgLoraRows": 5
       },
       "widgets_values": [
         "Krea2\\Krea2-kreamania_v2_fp8.safetensors",
@@ -37,21 +37,21 @@
         "Krea2\\qwen3vl_4b_fp8_scaled.safetensors",
         "krea2",
         "Wan2_1_VAE_bf16.safetensors",
-        "Krea2\\loras\\krea2_plasmoid.safetensors",
-        0.5,
-        true,
-        "Krea2\\loras\\GLOWk2_epoch_4.safetensors",
-        0.5,
-        true,
-        "Krea2\\loras\\krea2-Cc-MJ-风格滤镜.safetensors",
-        0.55,
+        "Krea2\\loras\\Krea2-realism-V2.safetensors",
+        0.85,
         true,
         "Krea2\\loras\\krea2_xm_k20_texture.safetensors",
-        0.5,
+        0.55,
         true,
-        "Krea2\\loras\\krea2-Cc-MJ-影视柔光.safetensors",
+        "Krea2\\loras\\K2-MJ美学增强Afterlight_v1.safetensors",
+        0.45,
+        true,
+        "Krea2\\loras\\GLOWk2_epoch_4.safetensors",
         0.35,
         true,
+        "无",
+        1.0,
+        false,
         "无",
         1.0,
         false,
@@ -68,7 +68,7 @@
     },
     {
       "id": 2,
-      "type": "AICG3D_K2MJ_Prompt",
+      "type": "AICG3D_Image_Prompt",
       "pos": [
         560,
         300
@@ -83,14 +83,14 @@
       "inputs": [
         {
           "name": "模型包",
-          "type": "K2MJ_MODEL",
+          "type": "AICG3D_IMAGE_MODEL",
           "link": 1
         }
       ],
       "outputs": [
         {
           "name": "渲染管线",
-          "type": "K2MJ_PIPE",
+          "type": "AICG3D_IMAGE_PIPE",
           "links": [
             2
           ],
@@ -98,13 +98,13 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "AICG3D_K2MJ_Prompt"
+        "Node name for S&R": "AICG3D_Image_Prompt"
       },
       "widgets_values": [
-        "一台巨型双足机甲矗立在沙漠废墟之中，机身是磨损的蓝灰色装甲，布满划痕、锈迹与铆钉，肩部推进器喷出幽蓝色光焰，胸口反应堆透出冷白色光芒，机械手臂抬起做出警戒姿态。低角度仰拍，体积庞大的压迫感，扬起的沙尘在逆光中形成丁达尔光束，远处是废弃城市剪影。工业设计概念艺术，硬表面建模细节，写实机械结构与液压管线，ethereal shimmering light style，电影海报级构图，史诗感，极致细节，8K 超清。",
+        "一只成年雪豹站在高原雪山的岩石上，身姿矫健，目光锐利地望向镜头，厚实浓密的灰白色毛发上布满黑色玫瑰斑纹，毛发根根分明，长尾自然垂落。清晨第一缕金色阳光侧逆光照射，在毛发边缘勾勒出温暖轮廓光，背景是虚化的冷蓝色雪山与稀薄晨雾。600mm 长焦镜头，浅景深，国家地理野生动物摄影，自然纪录片质感，极致毛发与眼神光细节，8K 超清。",
         "",
         "1080p",
-        "16:9 横屏",
+        "4:3 横版",
         1024,
         1024,
         1,
@@ -113,7 +113,7 @@
     },
     {
       "id": 3,
-      "type": "AICG3D_K2MJ_Sampler",
+      "type": "AICG3D_Image_Sampler",
       "pos": [
         1040,
         300
@@ -128,7 +128,7 @@
       "inputs": [
         {
           "name": "渲染管线",
-          "type": "K2MJ_PIPE",
+          "type": "AICG3D_IMAGE_PIPE",
           "link": 2
         }
       ],
@@ -143,15 +143,15 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "AICG3D_K2MJ_Sampler"
+        "Node name for S&R": "AICG3D_Image_Sampler"
       },
       "widgets_values": [
-        680808,
+        670707,
         "randomize",
         10,
         1.0,
-        "exp_heun_2_x0",
-        "sgm_uniform",
+        "dpmpp_2m_sde",
+        "simple",
         1.0,
         "开启",
         0,
@@ -206,7 +206,7 @@
         "Node name for S&R": "SaveImage"
       },
       "widgets_values": [
-        "K2MJ-08-Mecha"
+        "AICG3D-Image-07-Wildlife"
       ]
     },
     {
@@ -227,7 +227,7 @@
       "outputs": [],
       "properties": {},
       "widgets_values": [
-        "机器人机甲·硬表面科幻概念设计\n\n- krea2_plasmoid：0.50（ethereal shimmering light style）\n- GLOWk2：0.50（推进器/反应堆辉光）\n- Cc-MJ-风格滤镜：0.55\n- krea2_xm_k20_texture：0.50（金属磨损/划痕质感）\n- Cc-MJ-影视柔光：0.35\n\n画面：1080p · 16:9 横屏｜exp_heun_2_x0 + sgm_uniform · 10 步 · CFG 1.0 · 条件重平衡=细节增强\n用法：直接运行；多 LoRA 融合用 exp_heun_2_x0 更稳。\n\n（模型/编码器/VAE 已固定为 本机 Krea2 套件；开关按需点开/关闭对应 LoRA 即可）"
+        "动物世界·国家地理级自然摄影\n\n- Krea2-realism-V2：0.85（真实毛发与眼神光）\n- krea2_xm_k20_texture：0.55（毛发/羽毛/皮毛纹理）\n- K2-MJ美学增强Afterlight：0.45\n- GLOWk2：0.35（晨光/逆光轮廓光）\n\n画面：1080p · 4:3 横版｜dpmpp_2m_sde + simple · 10 步 · CFG 1.0 · 条件重平衡=细节增强\n用法：直接运行；把动物和场景换成你想要的物种与栖息地描述即可。\n\n（模型/编码器/VAE 已固定为 本机 Krea2 套件；开关按需点开/关闭对应 LoRA 即可）"
       ]
     }
   ],
@@ -238,7 +238,7 @@
       0,
       2,
       0,
-      "K2MJ_MODEL"
+      "AICG3D_IMAGE_MODEL"
     ],
     [
       2,
@@ -246,7 +246,7 @@
       0,
       3,
       0,
-      "K2MJ_PIPE"
+      "AICG3D_IMAGE_PIPE"
     ],
     [
       3,

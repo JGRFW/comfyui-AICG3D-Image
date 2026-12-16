@@ -4,7 +4,7 @@
   "nodes": [
     {
       "id": 1,
-      "type": "AICG3D_K2MJ_ModelLoader",
+      "type": "AICG3D_Image_ModelLoader",
       "pos": [
         80,
         300
@@ -20,7 +20,7 @@
       "outputs": [
         {
           "name": "模型包",
-          "type": "K2MJ_MODEL",
+          "type": "AICG3D_IMAGE_MODEL",
           "links": [
             1
           ],
@@ -28,8 +28,8 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "AICG3D_K2MJ_ModelLoader",
-        "k2mjLoraRows": 6
+        "Node name for S&R": "AICG3D_Image_ModelLoader",
+        "imgLoraRows": 6
       },
       "widgets_values": [
         "Krea2\\Krea2-kreamania_v2_fp8.safetensors",
@@ -37,20 +37,20 @@
         "Krea2\\qwen3vl_4b_fp8_scaled.safetensors",
         "krea2",
         "Wan2_1_VAE_bf16.safetensors",
-        "Krea2\\loras\\krea2-Cc风情万种-人像.safetensors",
-        0.65,
+        "Krea2\\loras\\krea2_plasmoid.safetensors",
+        0.6,
         true,
-        "Krea2\\loras\\krea2-Cc风情万种-风格.safetensors",
+        "Krea2\\loras\\GLOWk2_epoch_4.safetensors",
+        0.5,
+        true,
+        "Krea2\\loras\\krea2-Cc-MJ-风格滤镜.safetensors",
         0.55,
         true,
-        "Krea2\\loras\\krea2-Cc-天魔-身材.safetensors",
+        "Krea2\\loras\\krea2-Cc-MJ-影视柔光.safetensors",
         0.4,
         true,
-        "Krea2\\loras\\krea2-Cc-MJ-影视柔光.safetensors",
-        0.45,
-        true,
-        "Krea2\\loras\\Krea2_TextFusion_Refusal_Reduction.safetensors",
-        0.5,
+        "Krea2\\loras\\krea2_xm_k20_texture.safetensors",
+        0.4,
         true,
         "无",
         1.0,
@@ -68,7 +68,7 @@
     },
     {
       "id": 2,
-      "type": "AICG3D_K2MJ_Prompt",
+      "type": "AICG3D_Image_Prompt",
       "pos": [
         560,
         300
@@ -83,14 +83,14 @@
       "inputs": [
         {
           "name": "模型包",
-          "type": "K2MJ_MODEL",
+          "type": "AICG3D_IMAGE_MODEL",
           "link": 1
         }
       ],
       "outputs": [
         {
           "name": "渲染管线",
-          "type": "K2MJ_PIPE",
+          "type": "AICG3D_IMAGE_PIPE",
           "links": [
             2
           ],
@@ -98,13 +98,13 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "AICG3D_K2MJ_Prompt"
+        "Node name for S&R": "AICG3D_Image_Prompt"
       },
       "widgets_values": [
-        "妩媚动人的东方女性全身写真，身着酒红色丝绒高开叉长裙，身姿曼妙曲线优美，慵懒倚坐在复古欧式沙发旁，一手轻抚锁骨，回眸看向镜头，眼神迷离而自信。昏暗的复古酒店房间，丝绒窗帘半掩，落地灯投下温暖琥珀色光晕，空气中有细微浮尘。35mm 电影镜头，柔和顶光与侧逆光交织，细腻肌肤质感，丝绸与丝绒光泽分明，港风电影色调，高级暧昧氛围感，极致细节，8K 超清。",
+        "赛博朋克未来都市的雨夜，霓虹灯牌密布的高楼街道，湿漉漉的地面倒映着蓝紫色与粉红色灯光，一位身穿透明雨衣的银发少女站在街角，身旁悬浮着全息广告与机械无人机。低机位广角仰拍，雨滴凝固在光影中，蒸汽从排水口升腾，电影级光影，ethereal shimmering light style，极致细节，史诗级科幻电影画面，8K 超清。",
         "",
         "1080p",
-        "3:4 竖版",
+        "16:9 横屏",
         1024,
         1024,
         1,
@@ -113,7 +113,7 @@
     },
     {
       "id": 3,
-      "type": "AICG3D_K2MJ_Sampler",
+      "type": "AICG3D_Image_Sampler",
       "pos": [
         1040,
         300
@@ -128,7 +128,7 @@
       "inputs": [
         {
           "name": "渲染管线",
-          "type": "K2MJ_PIPE",
+          "type": "AICG3D_IMAGE_PIPE",
           "link": 2
         }
       ],
@@ -143,14 +143,14 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "AICG3D_K2MJ_Sampler"
+        "Node name for S&R": "AICG3D_Image_Sampler"
       },
       "widgets_values": [
-        620202,
+        640404,
         "randomize",
         10,
         1.0,
-        "heunpp2",
+        "sa_solver",
         "simple",
         1.0,
         "开启",
@@ -206,7 +206,7 @@
         "Node name for S&R": "SaveImage"
       },
       "widgets_values": [
-        "K2MJ-02-Charm"
+        "AICG3D-Image-04-Cyberpunk"
       ]
     },
     {
@@ -227,7 +227,7 @@
       "outputs": [],
       "properties": {},
       "widgets_values": [
-        "风情万种·女性氛围写真（人像+风格+身材三件套）\n\n- Cc风情万种-人像：0.65\n- Cc风情万种-风格：0.55\n- Cc-天魔-身材：0.40（觉得夸张可降到 0.25）\n- Cc-MJ-影视柔光：0.45\n- TextFusion 拒答抑制：0.50（提高提示词服从度）\n\n画面：1080p · 3:4 竖版｜heunpp2 + simple · 10 步 · CFG 1.0\n用法：直接运行；提示词按需替换人物服饰与场景描述。\n\n（模型/编码器/VAE 已固定为 本机 Krea2 套件；开关按需点开/关闭对应 LoRA 即可）"
+        "赛博朋克·霓虹雨夜（冷色霓虹+流光氛围）\n\n- krea2_plasmoid：0.60（触发词 ethereal shimmering light style，已写进提示词）\n- GLOWk2：0.50（辉光/霓虹光效）\n- Cc-MJ-风格滤镜：0.55\n- Cc-MJ-影视柔光：0.40\n- krea2_xm_k20_texture：0.40\n\n画面：1080p · 16:9 横屏｜sa_solver + simple · 10 步 · CFG 1.0\n用法：直接运行；保留提示词里的英文触发短语效果最稳。\n\n（模型/编码器/VAE 已固定为 本机 Krea2 套件；开关按需点开/关闭对应 LoRA 即可）"
       ]
     }
   ],
@@ -238,7 +238,7 @@
       0,
       2,
       0,
-      "K2MJ_MODEL"
+      "AICG3D_IMAGE_MODEL"
     ],
     [
       2,
@@ -246,7 +246,7 @@
       0,
       3,
       0,
-      "K2MJ_PIPE"
+      "AICG3D_IMAGE_PIPE"
     ],
     [
       3,

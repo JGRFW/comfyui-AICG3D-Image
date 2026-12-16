@@ -4,7 +4,7 @@
   "nodes": [
     {
       "id": 1,
-      "type": "AICG3D_K2MJ_ModelLoader",
+      "type": "AICG3D_Image_ModelLoader",
       "pos": [
         80,
         300
@@ -20,7 +20,7 @@
       "outputs": [
         {
           "name": "模型包",
-          "type": "K2MJ_MODEL",
+          "type": "AICG3D_IMAGE_MODEL",
           "links": [
             1
           ],
@@ -28,8 +28,8 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "AICG3D_K2MJ_ModelLoader",
-        "k2mjLoraRows": 5
+        "Node name for S&R": "AICG3D_Image_ModelLoader",
+        "imgLoraRows": 6
       },
       "widgets_values": [
         "Krea2\\Krea2-kreamania_v2_fp8.safetensors",
@@ -37,21 +37,21 @@
         "Krea2\\qwen3vl_4b_fp8_scaled.safetensors",
         "krea2",
         "Wan2_1_VAE_bf16.safetensors",
-        "Krea2\\loras\\RebelMidjourney_29.safetensors",
-        0.55,
+        "Krea2\\loras\\krea2_plasmoid.safetensors",
+        0.5,
         true,
-        "Krea2\\loras\\K2-MJ美学增强Afterlight_v1.safetensors",
-        0.45,
+        "Krea2\\loras\\GLOWk2_epoch_4.safetensors",
+        0.5,
         true,
         "Krea2\\loras\\krea2-Cc-MJ-风格滤镜.safetensors",
-        0.4,
+        0.55,
+        true,
+        "Krea2\\loras\\krea2_xm_k20_texture.safetensors",
+        0.5,
         true,
         "Krea2\\loras\\krea2-Cc-MJ-影视柔光.safetensors",
-        0.4,
+        0.35,
         true,
-        "无",
-        1.0,
-        false,
         "无",
         1.0,
         false,
@@ -68,7 +68,7 @@
     },
     {
       "id": 2,
-      "type": "AICG3D_K2MJ_Prompt",
+      "type": "AICG3D_Image_Prompt",
       "pos": [
         560,
         300
@@ -83,14 +83,14 @@
       "inputs": [
         {
           "name": "模型包",
-          "type": "K2MJ_MODEL",
+          "type": "AICG3D_IMAGE_MODEL",
           "link": 1
         }
       ],
       "outputs": [
         {
           "name": "渲染管线",
-          "type": "K2MJ_PIPE",
+          "type": "AICG3D_IMAGE_PIPE",
           "links": [
             2
           ],
@@ -98,22 +98,22 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "AICG3D_K2MJ_Prompt"
+        "Node name for S&R": "AICG3D_Image_Prompt"
       },
       "widgets_values": [
-        "一座漂浮在云海之上的天空之城，白色古典建筑群建在巨型鲸鱼背上，鲸鱼缓缓游过金色云层，瀑布从城市边缘倾泻而下落入云海，远处有飞鸟与热气球。超广角俯瞰视角，黄昏金色光线，画面宏大梦幻，极致的云层与水流细节，色彩浓郁通透，Midjourney 史诗级幻想场景，数字艺术杰作，8K 超清。",
+        "一台巨型双足机甲矗立在沙漠废墟之中，机身是磨损的蓝灰色装甲，布满划痕、锈迹与铆钉，肩部推进器喷出幽蓝色光焰，胸口反应堆透出冷白色光芒，机械手臂抬起做出警戒姿态。低角度仰拍，体积庞大的压迫感，扬起的沙尘在逆光中形成丁达尔光束，远处是废弃城市剪影。工业设计概念艺术，硬表面建模细节，写实机械结构与液压管线，ethereal shimmering light style，电影海报级构图，史诗感，极致细节，8K 超清。",
         "",
         "1080p",
         "16:9 横屏",
         1024,
         1024,
         1,
-        "均衡(推荐)"
+        "细节增强"
       ]
     },
     {
       "id": 3,
-      "type": "AICG3D_K2MJ_Sampler",
+      "type": "AICG3D_Image_Sampler",
       "pos": [
         1040,
         300
@@ -128,7 +128,7 @@
       "inputs": [
         {
           "name": "渲染管线",
-          "type": "K2MJ_PIPE",
+          "type": "AICG3D_IMAGE_PIPE",
           "link": 2
         }
       ],
@@ -143,15 +143,15 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "AICG3D_K2MJ_Sampler"
+        "Node name for S&R": "AICG3D_Image_Sampler"
       },
       "widgets_values": [
-        6131313,
+        680808,
         "randomize",
         10,
         1.0,
-        "euler",
-        "simple",
+        "exp_heun_2_x0",
+        "sgm_uniform",
         1.0,
         "开启",
         0,
@@ -206,7 +206,7 @@
         "Node name for S&R": "SaveImage"
       },
       "widgets_values": [
-        "K2MJ-13-RebelMJ"
+        "AICG3D-Image-08-Mecha"
       ]
     },
     {
@@ -227,7 +227,7 @@
       "outputs": [],
       "properties": {},
       "widgets_values": [
-        "MJ 原生美学·史诗幻想场景（RebelMidjourney 主打）\n\n- RebelMidjourney_29：0.55（MJ 美学数据集 945 张，偏强，建议 0.3～0.8）\n- K2-MJ美学增强Afterlight：0.45\n- Cc-MJ-风格滤镜：0.40\n- Cc-MJ-影视柔光：0.40\n\n画面：1080p · 16:9 横屏｜euler + simple · 10 步 · CFG 1.0\n用法：直接运行；想更像 MJ 可把 Rebel 提到 0.7，过强就降到 0.4。\n\n（模型/编码器/VAE 已固定为 本机 Krea2 套件；开关按需点开/关闭对应 LoRA 即可）"
+        "机器人机甲·硬表面科幻概念设计\n\n- krea2_plasmoid：0.50（ethereal shimmering light style）\n- GLOWk2：0.50（推进器/反应堆辉光）\n- Cc-MJ-风格滤镜：0.55\n- krea2_xm_k20_texture：0.50（金属磨损/划痕质感）\n- Cc-MJ-影视柔光：0.35\n\n画面：1080p · 16:9 横屏｜exp_heun_2_x0 + sgm_uniform · 10 步 · CFG 1.0 · 条件重平衡=细节增强\n用法：直接运行；多 LoRA 融合用 exp_heun_2_x0 更稳。\n\n（模型/编码器/VAE 已固定为 本机 Krea2 套件；开关按需点开/关闭对应 LoRA 即可）"
       ]
     }
   ],
@@ -238,7 +238,7 @@
       0,
       2,
       0,
-      "K2MJ_MODEL"
+      "AICG3D_IMAGE_MODEL"
     ],
     [
       2,
@@ -246,7 +246,7 @@
       0,
       3,
       0,
-      "K2MJ_PIPE"
+      "AICG3D_IMAGE_PIPE"
     ],
     [
       3,

@@ -4,7 +4,7 @@
   "nodes": [
     {
       "id": 1,
-      "type": "AICG3D_K2MJ_ModelLoader",
+      "type": "AICG3D_Image_ModelLoader",
       "pos": [
         80,
         300
@@ -20,7 +20,7 @@
       "outputs": [
         {
           "name": "模型包",
-          "type": "K2MJ_MODEL",
+          "type": "AICG3D_IMAGE_MODEL",
           "links": [
             1
           ],
@@ -28,8 +28,8 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "AICG3D_K2MJ_ModelLoader",
-        "k2mjLoraRows": 5
+        "Node name for S&R": "AICG3D_Image_ModelLoader",
+        "imgLoraRows": 5
       },
       "widgets_values": [
         "Krea2\\Krea2-kreamania_v2_fp8.safetensors",
@@ -37,17 +37,17 @@
         "Krea2\\qwen3vl_4b_fp8_scaled.safetensors",
         "krea2",
         "Wan2_1_VAE_bf16.safetensors",
-        "Krea2\\loras\\Krea2-realism-V2.safetensors",
-        0.85,
-        true,
-        "Krea2\\loras\\krea2_xm_k20_texture.safetensors",
-        0.55,
+        "Krea2\\极光旧梦\\krea2_auroraNostalgia-AURORAL-1.1.safetensors",
+        1.15,
         true,
         "Krea2\\loras\\K2-MJ美学增强Afterlight_v1.safetensors",
-        0.45,
-        true,
-        "Krea2\\loras\\GLOWk2_epoch_4.safetensors",
         0.35,
+        true,
+        "Krea2\\loras\\krea2-Cc-MJ-影视柔光.safetensors",
+        0.35,
+        true,
+        "Krea2\\loras\\krea2_xm_k20_texture.safetensors",
+        0.3,
         true,
         "无",
         1.0,
@@ -68,7 +68,7 @@
     },
     {
       "id": 2,
-      "type": "AICG3D_K2MJ_Prompt",
+      "type": "AICG3D_Image_Prompt",
       "pos": [
         560,
         300
@@ -83,14 +83,14 @@
       "inputs": [
         {
           "name": "模型包",
-          "type": "K2MJ_MODEL",
+          "type": "AICG3D_IMAGE_MODEL",
           "link": 1
         }
       ],
       "outputs": [
         {
           "name": "渲染管线",
-          "type": "K2MJ_PIPE",
+          "type": "AICG3D_IMAGE_PIPE",
           "links": [
             2
           ],
@@ -98,22 +98,22 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "AICG3D_K2MJ_Prompt"
+        "Node name for S&R": "AICG3D_Image_Prompt"
       },
       "widgets_values": [
-        "一只成年雪豹站在高原雪山的岩石上，身姿矫健，目光锐利地望向镜头，厚实浓密的灰白色毛发上布满黑色玫瑰斑纹，毛发根根分明，长尾自然垂落。清晨第一缕金色阳光侧逆光照射，在毛发边缘勾勒出温暖轮廓光，背景是虚化的冷蓝色雪山与稀薄晨雾。600mm 长焦镜头，浅景深，国家地理野生动物摄影，自然纪录片质感，极致毛发与眼神光细节，8K 超清。",
+        "photograph，1990 年代南方小城的盛夏傍晚，一位穿白衬衫的少女骑着老式自行车穿过梧桐树影斑驳的旧街，车筐里放着一束雏菊，街边店铺亮起暖黄色灯牌，远处晚霞染红天际。35mm 胶片相机拍摄，轻微颗粒感，复古胶片调色，暖橙与青绿怀旧色调，柔和逆光，电影光效，充满故事感与旧时光的乡愁，极致细节，8K 超清。",
         "",
         "1080p",
-        "4:3 横版",
+        "3:2 横版",
         1024,
         1024,
         1,
-        "细节增强"
+        "均衡(推荐)"
       ]
     },
     {
       "id": 3,
-      "type": "AICG3D_K2MJ_Sampler",
+      "type": "AICG3D_Image_Sampler",
       "pos": [
         1040,
         300
@@ -128,7 +128,7 @@
       "inputs": [
         {
           "name": "渲染管线",
-          "type": "K2MJ_PIPE",
+          "type": "AICG3D_IMAGE_PIPE",
           "link": 2
         }
       ],
@@ -143,14 +143,14 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "AICG3D_K2MJ_Sampler"
+        "Node name for S&R": "AICG3D_Image_Sampler"
       },
       "widgets_values": [
-        670707,
+        650505,
         "randomize",
         10,
         1.0,
-        "dpmpp_2m_sde",
+        "euler",
         "simple",
         1.0,
         "开启",
@@ -206,7 +206,7 @@
         "Node name for S&R": "SaveImage"
       },
       "widgets_values": [
-        "K2MJ-07-Wildlife"
+        "AICG3D-Image-05-AuroraFilm"
       ]
     },
     {
@@ -227,7 +227,7 @@
       "outputs": [],
       "properties": {},
       "widgets_values": [
-        "动物世界·国家地理级自然摄影\n\n- Krea2-realism-V2：0.85（真实毛发与眼神光）\n- krea2_xm_k20_texture：0.55（毛发/羽毛/皮毛纹理）\n- K2-MJ美学增强Afterlight：0.45\n- GLOWk2：0.35（晨光/逆光轮廓光）\n\n画面：1080p · 4:3 横版｜dpmpp_2m_sde + simple · 10 步 · CFG 1.0 · 条件重平衡=细节增强\n用法：直接运行；把动物和场景换成你想要的物种与栖息地描述即可。\n\n（模型/编码器/VAE 已固定为 本机 Krea2 套件；开关按需点开/关闭对应 LoRA 即可）"
+        "极光旧梦·复古胶片电影光效（作者实测推荐参数）\n\n- 极光旧梦 v1.1 rank128：1.15（主 LoRA，权重1.0=设计强度，不够浓可到 1.3～1.5）\n- K2-MJ美学增强Afterlight：0.35\n- Cc-MJ-影视柔光：0.35\n- krea2_xm_k20_texture：0.30\n\n画面：1080p · 3:2 横版｜euler + simple · 10 步 · CFG 1.0\n用法：写实走向在提示词开头保留 photograph；动漫走向换成 cel shading。不要同时开 v1.0 或其它 rank 档。\n\n（模型/编码器/VAE 已固定为 本机 Krea2 套件；开关按需点开/关闭对应 LoRA 即可）"
       ]
     }
   ],
@@ -238,7 +238,7 @@
       0,
       2,
       0,
-      "K2MJ_MODEL"
+      "AICG3D_IMAGE_MODEL"
     ],
     [
       2,
@@ -246,7 +246,7 @@
       0,
       3,
       0,
-      "K2MJ_PIPE"
+      "AICG3D_IMAGE_PIPE"
     ],
     [
       3,

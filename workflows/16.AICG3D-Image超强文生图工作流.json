@@ -4,7 +4,7 @@
   "nodes": [
     {
       "id": 1,
-      "type": "AICG3D_K2MJ_ModelLoader",
+      "type": "AICG3D_Image_ModelLoader",
       "pos": [
         80,
         300
@@ -20,7 +20,7 @@
       "outputs": [
         {
           "name": "模型包",
-          "type": "K2MJ_MODEL",
+          "type": "AICG3D_IMAGE_MODEL",
           "links": [
             1
           ],
@@ -28,8 +28,8 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "AICG3D_K2MJ_ModelLoader",
-        "k2mjLoraRows": 5
+        "Node name for S&R": "AICG3D_Image_ModelLoader",
+        "imgLoraRows": 5
       },
       "widgets_values": [
         "Krea2\\Krea2-kreamania_v2_fp8.safetensors",
@@ -68,7 +68,7 @@
     },
     {
       "id": 2,
-      "type": "AICG3D_K2MJ_Prompt",
+      "type": "AICG3D_Image_Prompt",
       "pos": [
         500,
         300
@@ -83,14 +83,14 @@
       "inputs": [
         {
           "name": "模型包",
-          "type": "K2MJ_MODEL",
+          "type": "AICG3D_IMAGE_MODEL",
           "link": 1
         }
       ],
       "outputs": [
         {
           "name": "渲染管线",
-          "type": "K2MJ_PIPE",
+          "type": "AICG3D_IMAGE_PIPE",
           "links": [
             2
           ],
@@ -98,7 +98,7 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "AICG3D_K2MJ_Prompt"
+        "Node name for S&R": "AICG3D_Image_Prompt"
       },
       "widgets_values": [
         "古风帅哥，笔触，线条清晰，明暗对比，超高清，垂坠感，高级感，面部特写，最高画质，灰色长发，精美抹额，发丝蓬松，邪魅，狭长的双眼，极致妖孽的容貌，极致清冷感，精美繁复华丽装饰，华丽装饰，精美配饰，绝美眼睛，阴森，细节五官。丰富细节，微距镜头，面部阴影，面部聚焦，丰富的细节，凌乱发丝拂面，高质量，写实逼真，细腻肌理，仰拍视角，看向镜头， 身着银白色暗纹织锦长袍，衣摆和袖口为黑色薄纱，绣有银色云纹，垂坠着多层银质流苏与黑色丝线编成的提花缎飘带。外搭一件深黑色天鹅绒披风，边缘镶有黑色貂毛。腰缠墨玉镶银腰带，右手轻抚唇边，姿态慵懒，十指修长骨节分明。背景为黑色石壁，壁上嵌入许多燃烧着淡金色火焰的滚吧，光影摇曳，冷光冷色调，动态光影，以颗粒噪点增强质感，冷光勾勒面部轮廓，发丝在暗调中泛微光，营造神秘肃杀又暗含破碎感的独特氛围，",
@@ -113,7 +113,7 @@
     },
     {
       "id": 3,
-      "type": "AICG3D_K2MJ_Sampler",
+      "type": "AICG3D_Image_Sampler",
       "pos": [
         1010,
         300
@@ -128,7 +128,7 @@
       "inputs": [
         {
           "name": "渲染管线",
-          "type": "K2MJ_PIPE",
+          "type": "AICG3D_IMAGE_PIPE",
           "link": 2
         }
       ],
@@ -143,7 +143,7 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "AICG3D_K2MJ_Sampler"
+        "Node name for S&R": "AICG3D_Image_Sampler"
       },
       "widgets_values": [
         0,
@@ -206,7 +206,7 @@
         "Node name for S&R": "SaveImage"
       },
       "widgets_values": [
-        "K2MJ"
+        "AICG3D-Image"
       ]
     }
   ],
@@ -217,7 +217,7 @@
       0,
       2,
       0,
-      "K2MJ_MODEL"
+      "AICG3D_IMAGE_MODEL"
     ],
     [
       2,
@@ -225,7 +225,7 @@
       0,
       3,
       0,
-      "K2MJ_PIPE"
+      "AICG3D_IMAGE_PIPE"
     ],
     [
       3,
