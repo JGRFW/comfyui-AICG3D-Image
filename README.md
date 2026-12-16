@@ -1,3 +1,4 @@
+<img width="1557" height="565" alt="屏幕截图 2026-12-16 085454" src="https://github.com/user-attachments/assets/614de5fb-b095-489a-a96b-565b28c5634d" />
 # comfyui-AICG3D-K2MJ
 
 **Krea2 三节点极速出图工作台** · 一条线、三个节点、点一下 Queue 就出图。
