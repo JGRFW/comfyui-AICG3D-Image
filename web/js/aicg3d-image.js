@@ -12,8 +12,10 @@
    3) AICG3D-Image 采样器：顶部「辅助参数」折叠区，把降噪、添加噪声、
       起始步数、结束步数、返回剩余噪声收进一个开关；收起时数值仍生效。
    4) AICG3D-Image 加载器：最顶端「预设风格」下拉，一键套用 13 套
-      预调好的 LoRA 组合与强度；只改 LoRA，主模型 / 文本编码器 / VAE 不动。
-      手动改动任意一路 LoRA 后自动回到「手动调整」。
+      Krea2 预设：先把主模型 / 精度 / 文本编码器 / 编码器类型 / VAE 换成本预设
+      所属模型（MODEL_PROFILES.KREA2）的那一套，再写好全部 LoRA 与强度。
+      手动改动任意一项后自动回到「无（手动调整）」。下拉项带模型名前缀
+      （如「Krea2 · 01 人像写真·MJ电影感」），以后加别的模型的预设不会混淆。
    ========================================================================== */
 
 import { app } from "../../../scripts/app.js";
@@ -46,10 +48,30 @@ const ASPECTS = {
     "5:4 横版": [5, 4],
 };
 
-/* ---------------- 加载器：预设风格（13 套一键套用） ---------------- */
+/* ---------------- 加载器：预设风格（按模型分组的一键预设） ---------------- */
 
 const PRESET_H = 38;                    // 预设栏自身高度
-const PRESET_MANUAL = "无（手动调整）";  // 默认项：不改任何 LoRA
+const PRESET_MANUAL = "无（手动调整）";  // 默认项：不改任何模型与 LoRA
+
+/*
+ * 模型档案：每套预设都绑定一个模型档案，套用预设时会把
+ * 主模型 / 精度 / 文本编码器 / 编码器类型 / VAE 一起换成该模型对应的一套，
+ * 再把 LoRA 按预设写好。所以「预设风格」永远属于某个模型，不会串。
+ * 以后加 MOSS、千问等模型的预设：在 MODEL_PROFILES 里新增一份档案（键名如 MOSS、QWEN），
+ * 再在 LOADER_PRESETS 里把对应预设的 model 指向它即可，两边互不干扰。
+ */
+const MODEL_PROFILES = {
+    KREA2: {
+        name: "Krea2",
+        widgets: {
+            "主模型": "Krea2\\Krea2-kreamania_v2_fp8.safetensors",
+            "精度": "default",
+            "文本编码器": "Krea2\\qwen3vl_4b_fp8_scaled.safetensors",
+            "编码器类型": "krea2",
+            "VAE": "Wan2_1_VAE_bf16.safetensors",
+        },
+    },
+};
 
 // LoRA 文件别名（与本机模型目录一一对应）
 const K2_LORAS = {
@@ -73,22 +95,28 @@ const K2_LORAS = {
     REBEL:      "Krea2\\loras\\RebelMidjourney_29.safetensors",
 };
 
-// 13 套预设：label 为下拉显示名，loras 为 [别名, 强度] 列表（顺序即槽位顺序）
+// 13 套预设：model 指向 MODEL_PROFILES 里的模型档案；label 为名称；loras 为 [别名, 强度] 列表（顺序即槽位顺序）
 const LOADER_PRESETS = [
-    { label: "01 人像写真·MJ电影感", loras: [["REALISM", 0.8], ["PORTRAIT", 0.45], ["MJFILTER", 0.4], ["SOFTLIGHT", 0.4], ["AFTER", 0.35]] },
-    { label: "02 风情万种·唯美氛围", loras: [["PORTRAIT", 0.65], ["STYLE_FQ", 0.55], ["BODY", 0.4], ["SOFTLIGHT", 0.45], ["REFUSAL", 0.5]] },
-    { label: "03 MJ美学·通用质感", loras: [["K10000", 0.55], ["TEXTURE", 0.55], ["MJFILTER", 0.7], ["AFTER", 0.5], ["SOFTLIGHT", 0.5]] },
-    { label: "04 赛博朋克·霓虹雨夜", loras: [["PLASMOID", 0.6], ["GLOW", 0.5], ["MJFILTER", 0.55], ["SOFTLIGHT", 0.4], ["TEXTURE", 0.4]] },
-    { label: "05 复古胶片·极光旧梦", loras: [["AURORA", 1.15], ["AFTER", 0.35], ["SOFTLIGHT", 0.35], ["TEXTURE", 0.3]] },
-    { label: "06 复古动漫·赛璐璐", loras: [["RETROANIME", 1.0], ["AFTER", 0.3], ["SOFTLIGHT", 0.3]] },
-    { label: "07 动物世界·自然摄影", loras: [["REALISM", 0.85], ["TEXTURE", 0.55], ["AFTER", 0.45], ["GLOW", 0.35]] },
-    { label: "08 机器人机甲·科幻概念", loras: [["PLASMOID", 0.5], ["GLOW", 0.5], ["MJFILTER", 0.55], ["TEXTURE", 0.5], ["SOFTLIGHT", 0.35]] },
-    { label: "09 青蓝水彩·治愈插画", loras: [["COOLBLUE", 0.95], ["WARMPASTEL", 0.4], ["AFTER", 0.3]] },
-    { label: "10 商业产品·静物大片", loras: [["REALISM", 0.75], ["AFTER", 0.5], ["GLOW", 0.45], ["TEXTURE", 0.5], ["SOFTLIGHT", 0.4]] },
-    { label: "11 粉彩童话·治愈插画", loras: [["WARMPASTEL", 0.8], ["AFTER", 0.35], ["MJFILTER", 0.3]] },
-    { label: "12 紫色潮流·平面海报", loras: [["PURPLE", 0.85], ["AFTER", 0.4], ["MJFILTER", 0.35]] },
-    { label: "13 MJ原生·天空之城", loras: [["REBEL", 0.55], ["AFTER", 0.45], ["MJFILTER", 0.4], ["SOFTLIGHT", 0.4]] },
+    { model: "KREA2", label: "01 人像写真·MJ电影感", loras: [["REALISM", 0.8], ["PORTRAIT", 0.45], ["MJFILTER", 0.4], ["SOFTLIGHT", 0.4], ["AFTER", 0.35]] },
+    { model: "KREA2", label: "02 风情万种·唯美氛围", loras: [["PORTRAIT", 0.65], ["STYLE_FQ", 0.55], ["BODY", 0.4], ["SOFTLIGHT", 0.45], ["REFUSAL", 0.5]] },
+    { model: "KREA2", label: "03 MJ美学·通用质感", loras: [["K10000", 0.55], ["TEXTURE", 0.55], ["MJFILTER", 0.7], ["AFTER", 0.5], ["SOFTLIGHT", 0.5]] },
+    { model: "KREA2", label: "04 赛博朋克·霓虹雨夜", loras: [["PLASMOID", 0.6], ["GLOW", 0.5], ["MJFILTER", 0.55], ["SOFTLIGHT", 0.4], ["TEXTURE", 0.4]] },
+    { model: "KREA2", label: "05 复古胶片·极光旧梦", loras: [["AURORA", 1.15], ["AFTER", 0.35], ["SOFTLIGHT", 0.35], ["TEXTURE", 0.3]] },
+    { model: "KREA2", label: "06 复古动漫·赛璐璐", loras: [["RETROANIME", 1.0], ["AFTER", 0.3], ["SOFTLIGHT", 0.3]] },
+    { model: "KREA2", label: "07 动物世界·自然摄影", loras: [["REALISM", 0.85], ["TEXTURE", 0.55], ["AFTER", 0.45], ["GLOW", 0.35]] },
+    { model: "KREA2", label: "08 机器人机甲·科幻概念", loras: [["PLASMOID", 0.5], ["GLOW", 0.5], ["MJFILTER", 0.55], ["TEXTURE", 0.5], ["SOFTLIGHT", 0.35]] },
+    { model: "KREA2", label: "09 青蓝水彩·治愈插画", loras: [["COOLBLUE", 0.95], ["WARMPASTEL", 0.4], ["AFTER", 0.3]] },
+    { model: "KREA2", label: "10 商业产品·静物大片", loras: [["REALISM", 0.75], ["AFTER", 0.5], ["GLOW", 0.45], ["TEXTURE", 0.5], ["SOFTLIGHT", 0.4]] },
+    { model: "KREA2", label: "11 粉彩童话·治愈插画", loras: [["WARMPASTEL", 0.8], ["AFTER", 0.35], ["MJFILTER", 0.3]] },
+    { model: "KREA2", label: "12 紫色潮流·平面海报", loras: [["PURPLE", 0.85], ["AFTER", 0.4], ["MJFILTER", 0.35]] },
+    { model: "KREA2", label: "13 MJ原生·天空之城", loras: [["REBEL", 0.55], ["AFTER", 0.45], ["MJFILTER", 0.4], ["SOFTLIGHT", 0.4]] },
 ];
+
+/** 预设在下拉里的显示名：模型名打头，如「Krea2 · 01 人像写真·MJ电影感」，多模型并存时一眼分得清 */
+function presetLabel(preset) {
+    const modelName = MODEL_PROFILES[preset.model]?.name || preset.model || "";
+    return modelName ? `${modelName} · ${preset.label}` : preset.label;
+}
 
 /* ------------------------------- 基础工具 ------------------------------- */
 
@@ -690,12 +718,12 @@ function buildPresetPanel(node, built) {
     const label = el("span", "k2-label", "预设风格");
     const select = document.createElement("select");
     select.className = "k2-select";
-    select.title = "一键套用 13 套预调好的 LoRA 组合与强度；只改 LoRA，主模型 / 文本编码器 / VAE 不变";
-    const count = el("span", "k2-count", "13 套");
+    select.title = "一键套用预设：先把主模型 / 精度 / 文本编码器 / 编码器类型 / VAE 换成该预设所属模型的那一套，再写好全部 LoRA 与强度";
+    const count = el("span", "k2-count", `${LOADER_PRESETS.length} 套`);
     row.append(label, select, count);
     panel.append(row);
 
-    const options = [PRESET_MANUAL, ...LOADER_PRESETS.map((preset) => preset.label)];
+    const options = [PRESET_MANUAL, ...LOADER_PRESETS.map(presetLabel)];
     select.innerHTML = "";
     for (const value of options) {
         const option = document.createElement("option");
@@ -705,50 +733,98 @@ function buildPresetPanel(node, built) {
     }
     select.value = PRESET_MANUAL;
 
-    /** 手动改动 LoRA 后，把下拉显示回到「无（手动调整）」 */
+    let applying = false;   // 套用预设的过程中，屏蔽「手动改动」回调
+
+    /** 手动改动（模型三件套或 LoRA）后，把下拉显示回到「无（手动调整）」 */
     function markManual() {
+        if (applying) return;
         if (select.value === PRESET_MANUAL) return;
         select.value = PRESET_MANUAL;
         node.properties = node.properties || {};
         node.properties.imgPreset = PRESET_MANUAL;
     }
 
-    /** 载入工作流时，按保存的属性显示当前预设（只显示，不重写 LoRA 值） */
-    function show() {
-        const saved = node.properties?.imgPreset;
-        if (saved && options.includes(saved)) select.value = saved;
+    /** 手动改主模型 / 精度 / 文本编码器 / 编码器类型 / VAE，也回到「无（手动调整）」 */
+    for (const profile of Object.values(MODEL_PROFILES)) {
+        for (const name of Object.keys(profile.widgets)) {
+            const widget = widgetOf(node, name);
+            if (!widget || widget.__imgPresetHooked) continue;
+            widget.__imgPresetHooked = true;
+            const original = widget.callback;
+            widget.callback = function (...args) {
+                const result = original?.apply(this, args);
+                try { markManual(); } catch (error) { /* 忽略 */ }
+                return result;
+            };
+        }
     }
 
-    /** 套用预设：把 9 路 LoRA 全部写成预设值 */
-    function apply(label) {
-        const preset = LOADER_PRESETS.find((item) => item.label === label);
+    /** 旧存档里存的是不带模型前缀的名字，这里兼容一下 */
+    function resolveSaved(saved) {
+        if (!saved) return null;
+        if (options.includes(saved)) return saved;
+        const hit = LOADER_PRESETS.find((item) => item.label === saved);
+        return hit ? presetLabel(hit) : null;
+    }
+
+    /** 载入工作流时，按保存的属性显示当前预设（只显示，不重写模型与 LoRA 值） */
+    function show() {
+        const resolved = resolveSaved(node.properties?.imgPreset);
+        if (resolved) select.value = resolved;
+    }
+
+    /** 套用预设：先换模型三件套，再把 9 路 LoRA 全部写成预设值 */
+    function apply(value) {
+        const preset = LOADER_PRESETS.find((item) => presetLabel(item) === value || item.label === value);
         if (!preset) return;
-        let lastUsed = 0;
-        for (let index = 1; index <= SLOT_COUNT; index += 1) {
-            const slot = preset.loras[index - 1];
-            if (slot) {
-                const name = K2_LORAS[slot[0]] || "";
-                // 本机模型列表里没有的文件跳过，避免后端校验报错
-                if (name && comboValues(widgetOf(node, `LoRA_${index}`)).includes(name)) {
-                    setWidgetValue(node, `LoRA_${index}`, name);
-                    setWidgetValue(node, `LoRA_${index}_强度`, slot[1]);
-                    setWidgetValue(node, `LoRA_${index}_启用`, true);
-                    lastUsed = index;
+        applying = true;
+        try {
+            // 1) 模型档案：主模型 / 精度 / 文本编码器 / 编码器类型 / VAE
+            const profile = MODEL_PROFILES[preset.model];
+            if (profile) {
+                for (const [widgetName, widgetValue] of Object.entries(profile.widgets)) {
+                    const widget = widgetOf(node, widgetName);
+                    if (!widget) continue;
+                    const candidates = comboValues(widget);
+                    // 本机模型列表里没有的文件跳过（不报错），避免后端校验失败
+                    if (candidates.length && !candidates.includes(String(widgetValue))) {
+                        console.warn(`[AICG3D-Image] 预设「${presetLabel(preset)}」需要的模型未安装，已跳过 ${widgetName}：${widgetValue}`);
+                        continue;
+                    }
+                    setWidgetValue(node, widgetName, widgetValue);
+                }
+            }
+            // 2) LoRA 槽位
+            let lastUsed = 0;
+            for (let index = 1; index <= SLOT_COUNT; index += 1) {
+                const slot = preset.loras[index - 1];
+                if (slot) {
+                    const name = K2_LORAS[slot[0]] || "";
+                    // 本机模型列表里没有的文件跳过，避免后端校验报错
+                    if (name && comboValues(widgetOf(node, `LoRA_${index}`)).includes(name)) {
+                        setWidgetValue(node, `LoRA_${index}`, name);
+                        setWidgetValue(node, `LoRA_${index}_强度`, slot[1]);
+                        setWidgetValue(node, `LoRA_${index}_启用`, true);
+                        lastUsed = index;
+                    } else {
+                        setWidgetValue(node, `LoRA_${index}`, "无");
+                        setWidgetValue(node, `LoRA_${index}_启用`, false);
+                    }
                 } else {
                     setWidgetValue(node, `LoRA_${index}`, "无");
+                    setWidgetValue(node, `LoRA_${index}_强度`, 1.0);
                     setWidgetValue(node, `LoRA_${index}_启用`, false);
                 }
-            } else {
-                setWidgetValue(node, `LoRA_${index}`, "无");
-                setWidgetValue(node, `LoRA_${index}_强度`, 1.0);
-                setWidgetValue(node, `LoRA_${index}_启用`, false);
             }
+            // 行数展开到「最后一个启用的槽位 + 1」，最少默认行数
+            built.setVisible(Math.max(DEFAULT_ROWS, Math.min(SLOT_COUNT, lastUsed + 1)));
+            built.sync();
+            node.properties = node.properties || {};
+            node.properties.imgPreset = value;
+        } finally {
+            applying = false;
         }
-        // 行数展开到「最后一个启用的槽位 + 1」，最少默认行数
-        built.setVisible(Math.max(DEFAULT_ROWS, Math.min(SLOT_COUNT, lastUsed + 1)));
-        built.sync();
-        node.properties = node.properties || {};
-        node.properties.imgPreset = label;
+        refreshLayout(node);
     }
 
     select.addEventListener("pointerdown", (event) => event.stopPropagation());
