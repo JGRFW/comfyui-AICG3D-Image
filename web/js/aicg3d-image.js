@@ -84,7 +84,7 @@ const MODEL_PROFILES = {
         // MOSS 专用模板（选中 MOSS 预设时才自动套用到采样器节点）
         template: { steps: 25, cfg: 2.5, sampler: "er_sde", scheduler: "simple", multiple: 32 },
         widgets: {
-            "主模型": "MOSS\\moss_image_base_int8_convrot.safetensors",
+            "主模型": "MOSS\\moss_image_sft_int8_convrot.safetensors",
             "精度": "default",
             "文本编码器": "qwen3.5_9b_w4a8_gptq.safetensors",
             "编码器类型": "moss_image",

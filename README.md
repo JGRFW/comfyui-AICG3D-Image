@@ -49,7 +49,7 @@ AICG3D-Image 加载器 ──模型包──▶ AICG3D-Image 提示词与尺寸 
 
 | 控件 | Krea2（13 套预设） | MOSS（默认） | Qwen 2.1（默认） | Z-Image（默认） |
 | --- | --- | --- | --- | --- |
-| 主模型 | `Krea2\Krea2-kreamania_v2_fp8.safetensors` | `MOSS\moss_image_base_int8_convrot.safetensors` | `qwen\qwen_image_2.1_int8_convrot.safetensors` | `Z-Image\z_image_turbo_bf16.safetensors` |
+| 主模型 | `Krea2\Krea2-kreamania_v2_fp8.safetensors` | `MOSS\moss_image_sft_int8_convrot.safetensors` | `qwen\qwen_image_2.1_int8_convrot.safetensors` | `Z-Image\z_image_turbo_bf16.safetensors` |
 | 精度 | `default`（界面显示「默认」） | `default` | `default` | `default` |
 | 文本编码器 | `Krea2\qwen3vl_4b_fp8_scaled.safetensors` | `qwen3.5_9b_w4a8_gptq.safetensors` | `qwen3vl_8b_int8_convrot.safetensors` | `qwen_3_4b.safetensors`（或 `qwen_3_4b_fp8_mixed.safetensors`，需自备） |
 | 编码器类型 | `krea2` | `moss_image` | `qwen_image` | `stable_diffusion` |
@@ -160,6 +160,10 @@ Krea2 蒸馏模型 CFG 固定 1.0，负面提示词留空即可（写了也不�
 ---
 
 ## 更新日志
+
+**3.3.9**
+
+- MOSS 默认预设主模型改为 `MOSS\moss_image_sft_int8_convrot.safetensors`。
 
 **3.3.8**
 
