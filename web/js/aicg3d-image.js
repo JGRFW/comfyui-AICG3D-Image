@@ -66,8 +66,9 @@ const MODEL_PROFILES = {
     KREA2: {
         name: "Krea2",
         hint: "推荐 8–10步 · CFG 1.0",
-        hintTitle: "Krea2 是蒸馏模型，不挂加速 LoRA 也只需低步数：步数 8–10，CFG 1.0（负面提示词不生效），采样器 euler，调度器 simple。仅作提示，不会自动改采样器参数。",
+        hintTitle: "Krea2 是蒸馏模型，不挂加速 LoRA 也只需低步数：步数 8–10（默认预设写入 8），CFG 1.0（负面提示词不生效），采样器 euler，调度器 simple。点选 Krea2 默认文生图预设会自动写入采样器推荐值。",
         rec: { steps: "8–10步", cfg: "CFG 1.0", sampler: "euler", scheduler: "simple" },
+        template: { steps: 8, cfg: 1.0, sampler: "euler", scheduler: "simple" },
         widgets: {
             "主模型": "Krea2\\Krea2-kreamania_v2_fp8.safetensors",
             "精度": "default",
@@ -79,10 +80,10 @@ const MODEL_PROFILES = {
     MOSS: {
         name: "MOSS",
         hint: "推荐 25步 · CFG 2.5",
-        hintTitle: "MOSS 不挂 8 步加速 LoRA 时推荐：步数 25，CFG 2.5，采样器 er_sde，调度器 simple，分辨率 1MP（1024×1024，选 MOSS 预设时自动设置），倍数 32（8 倍易花屏/畸形）。仅作提示，不会自动改采样器参数。",
+        hintTitle: "MOSS 不挂 8 步加速 LoRA 时推荐：步数 25，CFG 2.5，采样器 er_sde，调度器 simple，分辨率 1MP（1024×1024），倍数 32（8 倍易花屏/畸形）。点选 MOSS 默认预设会自动写入采样器与分辨率推荐值。",
         rec: { steps: "25步", cfg: "CFG 2.5", sampler: "er_sde", scheduler: "simple" },
-        // MOSS 专用模板（选中 MOSS 预设时才自动套用到采样器节点）
-        template: { steps: 25, cfg: 2.5, sampler: "er_sde", scheduler: "simple", multiple: 32 },
+        // MOSS 专用模板（选中 MOSS 预设时才自动套用到采样器与提示词节点）
+        template: { steps: 25, cfg: 2.5, sampler: "er_sde", scheduler: "simple", resolution: "1MP", multiple: 32 },
         widgets: {
             "主模型": "MOSS\\moss_image_sft_int8_convrot.safetensors",
             "精度": "default",
@@ -94,8 +95,9 @@ const MODEL_PROFILES = {
     QWEN: {
         name: "Qwen 2.1",
         hint: "推荐 25步 · CFG 1.0",
-        hintTitle: "Qwen 2.1 不挂 8 步加速 LoRA 时推荐：步数 25，CFG 1.0，采样器 euler，调度器 simple。仅作提示，不会自动改采样器参数。",
+        hintTitle: "Qwen 2.1 不挂 8 步加速 LoRA 时推荐：步数 25，CFG 1.0，采样器 euler，调度器 simple。点选 Qwen 2.1 默认文生图预设会自动写入采样器推荐值。",
         rec: { steps: "25步", cfg: "CFG 1.0", sampler: "euler", scheduler: "simple" },
+        template: { steps: 25, cfg: 1.0, sampler: "euler", scheduler: "simple" },
         widgets: {
             "主模型": "qwen\\qwen_image_2.1_int8_convrot.safetensors",
             "精度": "default",
@@ -107,8 +109,9 @@ const MODEL_PROFILES = {
     ZIMAGE: {
         name: "Z-Image",
         hint: "推荐 8–9步 · CFG 1.0",
-        hintTitle: "Z-Image Turbo 不挂加速 LoRA 时推荐：步数 8–9，CFG 1.0，采样器 res_multistep / euler，调度器 simple。仅作提示，不会自动改采样器参数。",
+        hintTitle: "Z-Image Turbo 不挂加速 LoRA 时推荐：步数 8–9（默认预设写入 8），CFG 1.0，采样器 res_multistep / euler，调度器 simple。点选 Z-Image 默认文生图预设会自动写入采样器推荐值。",
         rec: { steps: "8–9步", cfg: "CFG 1.0", sampler: "res_multistep", scheduler: "simple" },
+        template: { steps: 8, cfg: 1.0, sampler: "res_multistep", scheduler: "simple" },
         widgets: {
             "主模型": "Z-Image\\z_image_turbo_bf16.safetensors",
             "精度": "default",
@@ -977,16 +980,18 @@ function downstreamNodesByType(startNode, targetType) {
     return found;
 }
 
-/** MOSS 专用模板：只在选中 MOSS 预设时，把官方推荐采样参数写到下游采样器节点 */
-function applyMossTemplate(loaderNode, template) {
+/** 模型默认模板：点选默认文生图预设时，把推荐步数 / CFG / 采样器 / 调度器写到下游采样器节点；
+ *  模板里额外写了 resolution / multiple 时（如 MOSS）才同步改提示词节点。 */
+function applyModelTemplate(loaderNode, template) {
     if (!template) return;
     let changed = 0;
-    const set = (sampler, name, value) => {
-        const widget = widgetOf(sampler, name);
+    const set = (target, name, value) => {
+        if (value === undefined || value === null || value === "") return;
+        const widget = widgetOf(target, name);
         if (!widget) return;
         const options = comboValues(widget);
         if (options.length && !options.map(String).includes(String(value))) return;
-        setWidgetValue(sampler, name, value);
+        setWidgetValue(target, name, value);
         changed += 1;
     };
     for (const sampler of downstreamNodesByType(loaderNode, SAMPLER_CLASS)) {
@@ -995,25 +1000,24 @@ function applyMossTemplate(loaderNode, template) {
         set(sampler, "采样器", template.sampler);
         set(sampler, "调度器", template.scheduler);
     }
-    // MOSS 分辨率改回官方默认 1MP（1:1 即 1024×1024，1080p 档是 1440×1440 易出手指畸形）
-    // 倍数锁定 32（官方实测 8 倍会崩坏，32 倍正常）
     for (const promptNode of downstreamNodesByType(loaderNode, PROMPT_CLASS)) {
-        const resWidget = widgetOf(promptNode, "分辨率");
-        if (resWidget) {
+        if (template.resolution) {
+            const resWidget = widgetOf(promptNode, "分辨率");
             const options = comboValues(resWidget);
-            if (!options.length || options.includes("1MP")) {
-                setWidgetValue(promptNode, "分辨率", "1MP");
+            if (resWidget && (!options.length || options.includes(String(template.resolution)))) {
+                setWidgetValue(promptNode, "分辨率", String(template.resolution));
                 changed += 1;
             }
         }
-        const multWidget = widgetOf(promptNode, "倍数");
-        if (multWidget) {
-            setWidgetValue(promptNode, "倍数", template.multiple ?? 32);
-            changed += 1;
+        if (template.multiple !== undefined && template.multiple !== null) {
+            if (widgetOf(promptNode, "倍数")) {
+                setWidgetValue(promptNode, "倍数", template.multiple);
+                changed += 1;
+            }
         }
     }
     if (changed) {
-        console.log(`[AICG3D-Image] 已套用 MOSS 专用模板：步数 ${template.steps} / CFG ${template.cfg} / ${template.sampler} / ${template.scheduler}`);
+        console.log(`[AICG3D-Image] 已套用默认模板：步数 ${template.steps} / CFG ${template.cfg} / ${template.sampler} / ${template.scheduler}`);
     }
 }
 
@@ -1189,10 +1193,13 @@ function buildPresetPanel(node, built) {
         }
         refreshLayout(node);
         refreshGraphSamplerHints(node.graph);
-        applyTemplateExtras(preset);
-        if (preset.model === "MOSS" && profile?.template) {
-            try { applyMossTemplate(node, profile.template); } catch (error) { console.error("[AICG3D-Image] MOSS 模板套用失败", error); }
+        // 默认文生图预设：自动写入该模型的推荐采样参数（Krea2 / Qwen 2.1 / Z-Image / MOSS 四套一致体验）
+        const isDefaultPreset = !preset.loras || preset.loras.length === 0;
+        if (profile?.template && (isDefaultPreset || preset.model === "MOSS")) {
+            try { applyModelTemplate(node, profile.template); } catch (error) { console.error("[AICG3D-Image] 默认模板套用失败", error); }
         }
+        // 模板 JSON 里如果自带采样器/分辨率字段，优先级最高，最后覆盖
+        applyTemplateExtras(preset);
         if (missing.length) showMissingModelsToast(presetLabel(preset), missing);
     }
 

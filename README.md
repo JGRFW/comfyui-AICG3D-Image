@@ -161,6 +161,15 @@ Krea2 蒸馏模型 CFG 固定 1.0，负面提示词留空即可（写了也不�
 
 ## 更新日志
 
+**3.4.1**
+
+- 4 套默认模型文生图预设统一自动写入推荐采样参数：点选即同时修改下游采样器的步数、CFG、采样器、调度器。
+  - Krea2：8 步 / CFG 1.0 / euler / simple
+  - Qwen 2.1：25 步 / CFG 1.0 / euler / simple
+  - Z-Image：8 步 / CFG 1.0 / res_multistep / simple
+  - MOSS：25 步 / CFG 2.5 / er_sde / simple（并保持 1MP + 倍数 32）
+- Krea2 的 13 套风格模板、模板文件夹里的自定义模板仍只改模型与 LoRA，不会强行覆盖采样器（模板 JSON 自带采样参数时除外）。
+
 **3.4.0**
 
 - 预设有新增「Krea2 · 默认·Krea2 文生图」，顶部顺序改为：Krea2 默认 → Qwen 2.1 默认 → Z-Image 默认 → MOSS 默认。
