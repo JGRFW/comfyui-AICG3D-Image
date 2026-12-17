@@ -9,6 +9,8 @@ comfyui-AICG3D-Image —— AICG3D-Image 三节点极速出图工作台
   AICG3D-Image 加载器 ─模型包→ AICG3D-Image 提示词与尺寸 ─渲染管线→ AICG3D-Image 采样器 ─图像→ 保存图像
 """
 import math
+import os
+import sys
 from typing import List, Optional, Sequence
 
 import torch
@@ -26,6 +28,18 @@ from nodes import (
     VAEDecode,
     VAELoader,
 )
+
+# MOSS 专用模板数据（只有模型是 MOSS 时才调用）
+try:
+    from .moss_template import MOSS_TEMPLATE
+except Exception:
+    try:
+        _HERE = os.path.dirname(os.path.abspath(__file__))
+        if _HERE not in sys.path:
+            sys.path.insert(0, _HERE)
+        from moss_template import MOSS_TEMPLATE
+    except Exception:
+        MOSS_TEMPLATE = None
 
 # ---------------------------------------------------------------------------
 # 基础配置
@@ -193,6 +207,55 @@ def _empty_flux2_latent(w: int, h: int, batch: int):
     return {"samples": torch.zeros([batch, 128, h // 16, w // 16], device=mm.intermediate_device())}
 
 
+def _model_family(unet_name: str, clip_type: str, vae_name: str) -> str:
+    """识别模型家族；目前只有 MOSS 走专用模板，其余返回空字符串。"""
+    low = f"{unet_name or ''} {vae_name or ''}".lower()
+    if (clip_type or "").lower() == "moss_image" or "moss" in low:
+        return "moss"
+    return ""
+
+
+def _moss_enhance_prompt(clip, user_prompt: str) -> str:
+    """MOSS 专用模板：用同一个 CLIP 当 LLM，按官方 MOSS Prompt Enhancer 规则，
+    把简短中文提示词扩写成模型训练时吃的详细英文画面描述（仅 MOSS 调用）。失败返回空串，回退原始提示词。"""
+    if MOSS_TEMPLATE is None:
+        return ""
+    text_in = (user_prompt or "").strip()
+    if not text_in:
+        return ""
+    try:
+        tpl = MOSS_TEMPLATE
+        tokens = clip.tokenize(
+            text_in,
+            skip_template=False,
+            min_length=1,
+            thinking=False,
+            system_prompt=tpl["system_prompt"],
+        )
+        ids = clip.generate(
+            tokens,
+            do_sample=True,
+            max_length=tpl["max_length"],
+            temperature=tpl["temperature"],
+            top_k=tpl["top_k"],
+            top_p=tpl["top_p"],
+            min_p=tpl["min_p"],
+            repetition_penalty=tpl["repetition_penalty"],
+            presence_penalty=tpl["presence_penalty"],
+            seed=tpl["seed"],
+            mtp=tpl["mtp"],
+        )
+        generated = clip.decode(ids)
+        reasoning, sep, caption = generated.partition("</think>")
+        if not sep and not reasoning.lstrip().startswith("<think>"):
+            caption = generated
+        caption = caption.strip()
+        return caption
+    except Exception as exc:
+        print(f"[AICG3D-Image] MOSS 专用模板提示词扩写失败，已回退为原始提示词：{exc}")
+        return ""
+
+
 def _calc_size(resolution: str, aspect: str, custom_w: int, custom_h: int):
     """分辨率档位 + 宽高比 → 实际宽高；选「自定义」则直接用传入的宽高。"""
     if resolution == "自定义":
@@ -267,7 +330,9 @@ class AICG3D_Image_ModelLoader:
                 continue
             model = loader.load_lora_model_only(model, lora_name, strength)[0]
 
-        return ({"model": model, "clip": clip, "vae": vae, "latent_kind": _latent_kind(model, 主模型, VAE)},)
+        return ({"model": model, "clip": clip, "vae": vae,
+                 "latent_kind": _latent_kind(model, 主模型, VAE),
+                 "model_family": _model_family(主模型, 编码器类型, VAE)},)
 
 
 # ===========================================================================
@@ -307,10 +372,21 @@ class AICG3D_Image_Prompt:
 
     def run(self, 模型包, 正面提示词, 负面提示词, 分辨率, 宽高比, 宽度, 高度, 批次, 条件重平衡):
         clip = 模型包["clip"]
+        model_family = 模型包.get("model_family", "")
 
-        # 正面条件：编码 + 分层调强
-        positive = CLIPTextEncode().encode(clip, 正面提示词)[0]
-        if 条件重平衡 != "关闭":
+        # MOSS 专用模板：只在使用 MOSS 时启用（官方 MOSS Prompt Enhancer 扩写 + 跳过 Krea2 用的分层调强）
+        positive_text = 正面提示词
+        if model_family == "moss":
+            enhanced = _moss_enhance_prompt(clip, 正面提示词)
+            if enhanced:
+                print(f"[AICG3D-Image] MOSS 专用模板：提示词已按官方规则扩写（{len(正面提示词 or '')} → {len(enhanced)} 字）")
+                positive_text = enhanced
+            else:
+                print("[AICG3D-Image] MOSS 专用模板：未启用提示词扩写，使用原始提示词")
+
+        # 正面条件：编码；MOSS 不套 Krea2 的分层调强
+        positive = CLIPTextEncode().encode(clip, positive_text)[0]
+        if 条件重平衡 != "关闭" and model_family != "moss":
             positive = apply_layer_gain(
                 positive, LAYER_GAIN_PRESETS[条件重平衡], keep_level=True
             )
@@ -328,6 +404,14 @@ class AICG3D_Image_Prompt:
             # Flux2 / MOSS 潜空间按 16 像素对齐（h//16, w//16）
             w = max(16, int(round(w / 16.0)) * 16)
             h = max(16, int(round(h / 16.0)) * 16)
+            if model_family == "moss" and MOSS_TEMPLATE is not None:
+                # MOSS 官方推荐总像素 1M–2M；超过上限（2K/4K 档）按面积等比缩回，保持宽高比
+                max_px = float(MOSS_TEMPLATE.get("max_pixels", 2100000))
+                if w * h > max_px:
+                    scale = math.sqrt(max_px / float(w * h))
+                    w = max(16, int(round(w * scale / 16.0)) * 16)
+                    h = max(16, int(round(h * scale / 16.0)) * 16)
+                    print(f"[AICG3D-Image] MOSS 专用模板：分辨率超出官方推荐总像素，已等比缩至 {w}×{h}")
             latent = _empty_flux2_latent(w, h, 批次)
         else:
             latent = EmptyLatentImage().generate(w, h, 批次)[0]

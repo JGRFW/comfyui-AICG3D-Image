@@ -80,6 +80,8 @@ const MODEL_PROFILES = {
         hint: "推荐 25步 · CFG 2.5",
         hintTitle: "MOSS 不挂 8 步加速 LoRA 时推荐：步数 25，CFG 2.5，采样器 er_sde，调度器 simple。仅作提示，不会自动改采样器参数。",
         rec: { steps: "25步", cfg: "CFG 2.5", sampler: "er_sde", scheduler: "simple" },
+        // MOSS 专用模板（选中 MOSS 预设时才自动套用到采样器节点）
+        template: { steps: 25, cfg: 2.5, sampler: "er_sde", scheduler: "simple" },
         widgets: {
             "主模型": "MOSS\\moss_image_base_int8_convrot.safetensors",
             "精度": "default",
@@ -872,6 +874,59 @@ function showMissingModelsToast(presetName, missing) {
     _k2ToastEl = wrap;
 }
 
+/** 沿输出连线向下游逐级找指定类型的节点（加载器 → 提示词与尺寸 → 采样器） */
+function downstreamNodesByType(startNode, targetType) {
+    const graph = startNode?.graph;
+    if (!graph) return [];
+    let links = [];
+    try {
+        const raw = graph.links;
+        if (raw instanceof Map) links = Array.from(raw.values());
+        else if (Array.isArray(raw)) links = raw;
+        else if (raw && typeof raw === "object") links = Object.values(raw);
+    } catch (error) { return []; }
+    if (!links.length) return [];
+
+    const found = [];
+    const seen = new Set([startNode]);
+    const queue = [startNode];
+    while (queue.length) {
+        const cur = queue.shift();
+        for (const link of links) {
+            if (!link || link.origin_id !== cur.id) continue;
+            const to = graphNodeById(graph, link.target_id);
+            if (!to || seen.has(to)) continue;
+            seen.add(to);
+            if (to.type === targetType) found.push(to);
+            queue.push(to);
+        }
+    }
+    return found;
+}
+
+/** MOSS 专用模板：只在选中 MOSS 预设时，把官方推荐采样参数写到下游采样器节点 */
+function applyMossTemplate(loaderNode, template) {
+    if (!template) return;
+    let changed = 0;
+    const set = (sampler, name, value) => {
+        const widget = widgetOf(sampler, name);
+        if (!widget) return;
+        const options = comboValues(widget);
+        if (options.length && !options.map(String).includes(String(value))) return;
+        setWidgetValue(sampler, name, value);
+        changed += 1;
+    };
+    for (const sampler of downstreamNodesByType(loaderNode, SAMPLER_CLASS)) {
+        set(sampler, "步数", template.steps);
+        set(sampler, "CFG", template.cfg);
+        set(sampler, "采样器", template.sampler);
+        set(sampler, "调度器", template.scheduler);
+    }
+    if (changed) {
+        console.log(`[AICG3D-Image] 已套用 MOSS 专用模板：步数 ${template.steps} / CFG ${template.cfg} / ${template.sampler} / ${template.scheduler}`);
+    }
+}
+
 function buildPresetPanel(node, built) {
     const panel = el("div", "k2-panel k2-preset");
     const row = el("div", "k2-row");
@@ -951,9 +1006,9 @@ function buildPresetPanel(node, built) {
         if (!preset) return;
         applying = true;
         const missing = [];
+        const profile = MODEL_PROFILES[preset.model];
         try {
             // 1) 模型档案：主模型 / 精度 / 文本编码器 / 编码器类型 / VAE
-            const profile = MODEL_PROFILES[preset.model];
             if (profile) {
                 for (const [widgetName, rawValue] of Object.entries(profile.widgets)) {
                     const widget = widgetOf(node, widgetName);
@@ -1010,6 +1065,9 @@ function buildPresetPanel(node, built) {
         }
         refreshLayout(node);
         refreshGraphSamplerHints(node.graph);
+        if (preset.model === "MOSS" && profile?.template) {
+            try { applyMossTemplate(node, profile.template); } catch (error) { console.error("[AICG3D-Image] MOSS 模板套用失败", error); }
+        }
         if (missing.length) showMissingModelsToast(presetLabel(preset), missing);
     }
 
