@@ -358,8 +358,6 @@ function ensureStyle() {
 .k2-preset{padding:6px 9px}
 .k2-preset .k2-label{color:#7fd4ff;font-weight:700}
 .k2-preset .k2-count{font-size:10px;color:#777;flex:0 0 auto}
-.k2-preset .k2-count.k2-hint-on{font-size:10px;color:#ffd479;background:#332a12;border:1px solid #5a4a20;
-  border-radius:8px;padding:2px 6px;line-height:1.25;white-space:nowrap;font-variant-numeric:tabular-nums}
 .k2-rec{display:flex;align-items:center;gap:6px;height:22px;padding:0 7px;box-sizing:border-box;flex:0 0 22px;
   background:#221d10;border:1px solid #4d3f1b;border-radius:6px;overflow:hidden}
 .k2-rec-tag{flex:0 0 auto;font-size:9px;font-weight:700;letter-spacing:.08em;color:#ffd479;
@@ -770,6 +768,45 @@ function buildLoraPanel(node, onManual) {
 
 /* ---------------- 加载器：预设风格栏（节点最顶端） ---------------- */
 
+/**
+ * 在 ComfyUI 当前可用文件列表里挑出预设要用的文件：
+ * 1) 完整路径精确匹配 → 2) 忽略大小写 → 3) 只按文件名匹配（自动兼容用户把模型放在
+ *    models 根目录 / 自建子文件夹 / 别人自定义文件夹的情况）。
+ * wanted 可以是单个字符串或备选文件名数组；都没有匹配返回 null。
+ */
+function pickModelCandidate(candidates, wanted) {
+    const list = (Array.isArray(wanted) ? wanted : [wanted]).map(String).filter(Boolean);
+    if (!list.length || !candidates?.length) return null;
+    // 1) 完整路径精确匹配
+    for (const w of list) {
+        if (candidates.includes(w)) return w;
+    }
+    // 2) 忽略大小写完整路径匹配
+    const lowerMap = new Map(candidates.map((c) => [String(c).toLowerCase(), c]));
+    for (const w of list) {
+        const hit = lowerMap.get(w.toLowerCase());
+        if (hit) return hit;
+    }
+    // 3) 只按文件名匹配（不区分目录；同名多份时优先目录名一致的）
+    const base = (value) => String(value || "").split(/[\\/]/).pop().toLowerCase();
+    const dir = (value) => {
+        const parts = String(value || "").split(/[\\/]/);
+        return parts.length > 1 ? parts[0].toLowerCase() : "";
+    };
+    for (const w of list) {
+        const bw = base(w);
+        if (!bw) continue;
+        const hits = candidates.filter((c) => base(c) === bw);
+        if (!hits.length) continue;
+        const wantDir = dir(w);
+        const sameDir = wantDir
+            ? hits.find((c) => dir(c) === wantDir)
+            : null;
+        return sameDir || hits[0];
+    }
+    return null;
+}
+
 function buildPresetPanel(node, built) {
     const panel = el("div", "k2-panel k2-preset");
     const row = el("div", "k2-row");
@@ -781,18 +818,11 @@ function buildPresetPanel(node, built) {
     row.append(label, select, count);
     panel.append(row);
 
-    /** 右侧小标签：选中预设时变成该模型的「推荐步数 · CFG」提示（未挂加速 LoRA），手动/未选时显示预设总数 */
-    function updateBadge(preset) {
-        const profile = preset ? MODEL_PROFILES[preset.model] : null;
-        if (profile?.hint) {
-            count.textContent = profile.hint;
-            count.classList.add("k2-hint-on");
-            count.title = profile.hintTitle || profile.hint;
-        } else {
-            count.textContent = `${LOADER_PRESETS.length} 套`;
-            count.classList.remove("k2-hint-on");
-            count.removeAttribute("title");
-        }
+    /** 右侧小标签：只显示预设总数（推荐参数已显示在采样器节点顶部，这里不再重复） */
+    function updateBadge() {
+        count.textContent = `${LOADER_PRESETS.length} 套`;
+        count.classList.remove("k2-hint-on");
+        count.removeAttribute("title");
     }
 
     const options = [PRESET_MANUAL, ...LOADER_PRESETS.map(presetLabel)];
@@ -867,7 +897,8 @@ function buildPresetPanel(node, built) {
                     const wanted = Array.isArray(rawValue) ? rawValue.map(String) : [String(rawValue)];
                     let widgetValue = wanted[0];
                     if (candidates.length) {
-                        const hit = wanted.find((name) => candidates.includes(name));
+                        // 先按完整路径找，找不到再按文件名在整个 models 目录里自动搜（兼容自建/不同文件夹）
+                        const hit = pickModelCandidate(candidates, wanted);
                         // 本机模型列表里一个都没有：跳过（不报错），避免后端校验失败
                         if (!hit) {
                             console.warn(`[AICG3D-Image] 预设「${presetLabel(preset)}」需要的模型未安装，已跳过 ${widgetName}：${wanted.join(" / ")}`);
@@ -884,9 +915,10 @@ function buildPresetPanel(node, built) {
                 const slot = preset.loras[index - 1];
                 if (slot) {
                     const name = K2_LORAS[slot[0]] || "";
-                    // 本机模型列表里没有的文件跳过，避免后端校验报错
-                    if (name && comboValues(widgetOf(node, `LoRA_${index}`)).includes(name)) {
-                        setWidgetValue(node, `LoRA_${index}`, name);
+                    // 本机模型列表里没有的文件跳过，避免后端校验报错；跨文件夹时按文件名自动匹配
+                    const loraHit = name ? pickModelCandidate(comboValues(widgetOf(node, `LoRA_${index}`)), [name]) : null;
+                    if (loraHit) {
+                        setWidgetValue(node, `LoRA_${index}`, loraHit);
                         setWidgetValue(node, `LoRA_${index}_强度`, slot[1]);
                         setWidgetValue(node, `LoRA_${index}_启用`, true);
                         lastUsed = index;
