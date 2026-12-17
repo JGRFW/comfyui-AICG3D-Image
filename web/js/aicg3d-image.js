@@ -367,6 +367,24 @@ function ensureStyle() {
 .k2-rec.is-empty{background:transparent;border-color:#2f2f2f}
 .k2-rec.is-empty .k2-rec-tag{display:none}
 .k2-rec.is-empty .k2-rec-text{color:#6f6f6f}
+.k2-toast{position:fixed;top:70px;right:16px;width:300px;max-width:calc(100vw - 32px);z-index:200000;
+  background:#1b1b1b;border:1px solid #6b5620;border-radius:10px;padding:10px 12px;box-sizing:border-box;
+  box-shadow:0 10px 28px rgba(0,0,0,.6);color:#dcdcdc;font-size:11px;line-height:1.5;
+  display:flex;flex-direction:column;gap:6px;animation:k2ToastIn .16s ease-out}
+@keyframes k2ToastIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.k2-toast-head{display:flex;align-items:center;gap:6px}
+.k2-toast-title{flex:1 1 auto;font-size:12px;font-weight:700;color:#ffd479;letter-spacing:.04em}
+.k2-toast-close{flex:0 0 20px;width:20px;height:20px;padding:0;border-radius:5px;cursor:pointer;
+  background:#2a2a2a;color:#bbb;border:1px solid #3a3a3a;font-size:13px;line-height:1}
+.k2-toast-close:hover{border-color:#8a6f2a;color:#ffd479}
+.k2-toast-text{color:#a9a9a9}
+.k2-toast-list{display:flex;flex-direction:column;gap:2px;max-height:150px;overflow-y:auto;
+  background:#151515;border:1px solid #2f2f2f;border-radius:6px;padding:5px 7px}
+.k2-toast-item{color:#ffd479;font-size:10px;word-break:break-all;font-variant-numeric:tabular-nums}
+.k2-toast-foot{display:flex;justify-content:flex-end}
+.k2-toast-ok{height:22px;padding:0 12px;border-radius:6px;cursor:pointer;font-size:11px;
+  background:#332a12;color:#ffd479;border:1px solid #5a4a20}
+.k2-toast-ok:hover{background:#3d3113;border-color:#8a6f2a}
 `;
     document.head.append(style);
 }
@@ -807,6 +825,53 @@ function pickModelCandidate(candidates, wanted) {
     return null;
 }
 
+let _k2ToastEl = null;
+
+/** 套用预设时有模型没扫描到：右上角弹出可关闭的小提示窗（不遮挡画布中心，可手动关闭） */
+function showMissingModelsToast(presetName, missing) {
+    if (!missing?.length) return;
+    try { if (_k2ToastEl) _k2ToastEl.remove(); } catch (error) { /* 忽略 */ }
+    const wrap = el("div", "k2-toast");
+    wrap.setAttribute("role", "alert");
+
+    const head = el("div", "k2-toast-head");
+    const title = el("span", "k2-toast-title", "未扫描到这些模型");
+    const close = document.createElement("button");
+    close.className = "k2-toast-close";
+    close.type = "button";
+    close.textContent = "×";
+    close.title = "关闭提示";
+    close.setAttribute("aria-label", "关闭提示");
+    head.append(title, close);
+
+    const tip = el("div", "k2-toast-text",
+        `预设「${presetName}」缺少以下模型，请自行下载后放入 ComfyUI 的 models 对应文件夹（主模型→diffusion_models，文本编码器→text_encoders，VAE→vae，LoRA→loras）：`);
+    const list = el("div", "k2-toast-list");
+    for (const item of missing) {
+        list.append(el("div", "k2-toast-item", `${item.label}：${item.names.join(" / ")}`));
+    }
+
+    const foot = el("div", "k2-toast-foot");
+    const ok = document.createElement("button");
+    ok.className = "k2-toast-ok";
+    ok.type = "button";
+    ok.textContent = "关闭";
+    foot.append(ok);
+
+    const dismiss = () => {
+        wrap.remove();
+        if (_k2ToastEl === wrap) _k2ToastEl = null;
+    };
+    close.addEventListener("click", dismiss);
+    ok.addEventListener("click", dismiss);
+    wrap.addEventListener("pointerdown", (event) => event.stopPropagation());
+    wrap.addEventListener("wheel", (event) => event.stopPropagation());
+
+    wrap.append(head, tip, list, foot);
+    document.body.append(wrap);
+    _k2ToastEl = wrap;
+}
+
 function buildPresetPanel(node, built) {
     const panel = el("div", "k2-panel k2-preset");
     const row = el("div", "k2-row");
@@ -885,6 +950,7 @@ function buildPresetPanel(node, built) {
         const preset = LOADER_PRESETS.find((item) => presetLabel(item) === value || item.label === value);
         if (!preset) return;
         applying = true;
+        const missing = [];
         try {
             // 1) 模型档案：主模型 / 精度 / 文本编码器 / 编码器类型 / VAE
             const profile = MODEL_PROFILES[preset.model];
@@ -895,18 +961,15 @@ function buildPresetPanel(node, built) {
                     const candidates = comboValues(widget);
                     // 档案值可以是单个文件名，也可以是备选文件名数组（本机有哪个用哪个）
                     const wanted = Array.isArray(rawValue) ? rawValue.map(String) : [String(rawValue)];
-                    let widgetValue = wanted[0];
-                    if (candidates.length) {
-                        // 先按完整路径找，找不到再按文件名在整个 models 目录里自动搜（兼容自建/不同文件夹）
-                        const hit = pickModelCandidate(candidates, wanted);
-                        // 本机模型列表里一个都没有：跳过（不报错），避免后端校验失败
-                        if (!hit) {
-                            console.warn(`[AICG3D-Image] 预设「${presetLabel(preset)}」需要的模型未安装，已跳过 ${widgetName}：${wanted.join(" / ")}`);
-                            continue;
-                        }
-                        widgetValue = hit;
+                    // 先按完整路径找，找不到再按文件名在整个 models 目录里自动搜（兼容自建/不同文件夹）
+                    const hit = candidates.length ? pickModelCandidate(candidates, wanted) : null;
+                    // 本机模型列表里一个都没有：跳过该控件（不报错），并记下来弹提示
+                    if (!hit) {
+                        console.warn(`[AICG3D-Image] 预设「${presetLabel(preset)}」需要的模型未安装，已跳过 ${widgetName}：${wanted.join(" / ")}`);
+                        missing.push({ label: widgetName, names: wanted.map((n) => shortLoraName(n)) });
+                        continue;
                     }
-                    setWidgetValue(node, widgetName, widgetValue);
+                    setWidgetValue(node, widgetName, hit);
                 }
             }
             // 2) LoRA 槽位
@@ -923,6 +986,10 @@ function buildPresetPanel(node, built) {
                         setWidgetValue(node, `LoRA_${index}_启用`, true);
                         lastUsed = index;
                     } else {
+                        if (name) {
+                            console.warn(`[AICG3D-Image] 预设「${presetLabel(preset)}」需要的 LoRA 未安装，已跳过 LoRA_${index}：${name}`);
+                            missing.push({ label: `LoRA_${index}`, names: [shortLoraName(name)] });
+                        }
                         setWidgetValue(node, `LoRA_${index}`, "无");
                         setWidgetValue(node, `LoRA_${index}_启用`, false);
                     }
@@ -943,6 +1010,7 @@ function buildPresetPanel(node, built) {
         }
         refreshLayout(node);
         refreshGraphSamplerHints(node.graph);
+        if (missing.length) showMissingModelsToast(presetLabel(preset), missing);
     }
 
     select.addEventListener("pointerdown", (event) => event.stopPropagation());
