@@ -11,9 +11,10 @@
       并实时显示换算后的实际输出尺寸。
    3) AICG3D-Image 采样器：顶部「辅助参数」折叠区，把降噪、添加噪声、
       起始步数、结束步数、返回剩余噪声收进一个开关；收起时数值仍生效。
-   4) AICG3D-Image 加载器：最顶端「预设风格」下拉，一键套用 13 套
-      Krea2 预设：先把主模型 / 精度 / 文本编码器 / 编码器类型 / VAE 换成本预设
-      所属模型（MODEL_PROFILES.KREA2）的那一套，再写好全部 LoRA 与强度。
+   4) AICG3D-Image 加载器：最顶端「预设风格」下拉，一键套用 16 套预设
+      （Krea2 13 套 + MOSS / Qwen 2.1 / Z-Image 各 1 套默认）：先把主模型 / 精度 /
+      文本编码器 / 编码器类型 / VAE 换成本预设所属模型（MODEL_PROFILES）的那一套，
+      再写好全部 LoRA 与强度（其他模型默认预设会清空 LoRA）。
       手动改动任意一项后自动回到「无（手动调整）」。下拉项带模型名前缀
       （如「Krea2 · 01 人像写真·MJ电影感」），以后加别的模型的预设不会混淆。
    ========================================================================== */
@@ -71,6 +72,36 @@ const MODEL_PROFILES = {
             "VAE": "Wan2_1_VAE_bf16.safetensors",
         },
     },
+    MOSS: {
+        name: "MOSS",
+        widgets: {
+            "主模型": "MOSS\\moss_image_base_int8_convrot.safetensors",
+            "精度": "default",
+            "文本编码器": "qwen3.5_9b_w4a8_gptq.safetensors",
+            "编码器类型": "moss_image",
+            "VAE": "flux2-vae_small.safetensors",
+        },
+    },
+    QWEN: {
+        name: "Qwen 2.1",
+        widgets: {
+            "主模型": "qwen\\qwen_image_2.1_int8_convrot.safetensors",
+            "精度": "default",
+            "文本编码器": "qwen3vl_8b_int8_convrot.safetensors",
+            "编码器类型": "qwen_image",
+            "VAE": "qwen_image_2.1_vae_bf16.safetensors",
+        },
+    },
+    ZIMAGE: {
+        name: "Z-Image",
+        widgets: {
+            "主模型": "Z-Image\\z_image_turbo_bf16.safetensors",
+            "精度": "default",
+            "文本编码器": "qwen_3_4b.safetensors",
+            "编码器类型": "stable_diffusion",
+            "VAE": "ae.sft",
+        },
+    },
 };
 
 // LoRA 文件别名（与本机模型目录一一对应）
@@ -95,7 +126,8 @@ const K2_LORAS = {
     REBEL:      "Krea2\\loras\\RebelMidjourney_29.safetensors",
 };
 
-// 13 套预设：model 指向 MODEL_PROFILES 里的模型档案；label 为名称；loras 为 [别名, 强度] 列表（顺序即槽位顺序）
+// 16 套预设：model 指向 MODEL_PROFILES 里的模型档案；label 为名称；loras 为 [别名, 强度] 列表（顺序即槽位顺序）
+// 前 13 套为 Krea2 风格预设；后 3 套为 MOSS / Qwen 2.1 / Z-Image 的默认预设（清空 LoRA，只切模型三件套）
 const LOADER_PRESETS = [
     { model: "KREA2", label: "01 人像写真·MJ电影感", loras: [["REALISM", 0.8], ["PORTRAIT", 0.45], ["MJFILTER", 0.4], ["SOFTLIGHT", 0.4], ["AFTER", 0.35]] },
     { model: "KREA2", label: "02 风情万种·唯美氛围", loras: [["PORTRAIT", 0.65], ["STYLE_FQ", 0.55], ["BODY", 0.4], ["SOFTLIGHT", 0.45], ["REFUSAL", 0.5]] },
@@ -110,6 +142,9 @@ const LOADER_PRESETS = [
     { model: "KREA2", label: "11 粉彩童话·治愈插画", loras: [["WARMPASTEL", 0.8], ["AFTER", 0.35], ["MJFILTER", 0.3]] },
     { model: "KREA2", label: "12 紫色潮流·平面海报", loras: [["PURPLE", 0.85], ["AFTER", 0.4], ["MJFILTER", 0.35]] },
     { model: "KREA2", label: "13 MJ原生·天空之城", loras: [["REBEL", 0.55], ["AFTER", 0.45], ["MJFILTER", 0.4], ["SOFTLIGHT", 0.4]] },
+    { model: "MOSS", label: "默认·MOSS 写实文生图", loras: [] },
+    { model: "QWEN", label: "默认·Qwen 2.1 文生图", loras: [] },
+    { model: "ZIMAGE", label: "默认·Z-Image 极速文生图", loras: [] },
 ];
 
 /** 预设在下拉里的显示名：模型名打头，如「Krea2 · 01 人像写真·MJ电影感」，多模型并存时一眼分得清 */

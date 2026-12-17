@@ -193,13 +193,13 @@ class AICG3D_Image_ModelLoader:
         vaes = _file_list("vae")
         loras = _lora_list()
 
-        clip_types = ["krea2", "qwen_image", "flux", "chroma", "lumina2", "wan", "sd3", "stable_diffusion", "hunyuan_image", "flux2", "flux3", "minimax"]
+        clip_types = ["krea2", "qwen_image", "moss_image", "flux", "chroma", "lumina2", "wan", "sd3", "stable_diffusion", "hunyuan_image", "flux2", "flux3", "minimax"]
 
         required = {
-            "主模型": (unets, {"default": _default_in(unets, _PREFER["unet"]), "tooltip": "Krea2 主模型（diffusion_models 目录）"}),
+            "主模型": (unets, {"default": _default_in(unets, _PREFER["unet"]), "tooltip": "主模型（diffusion_models 目录）"}),
             "精度": (["default", "fp8_e4m3fn", "fp8_e4m3fn_fast", "fp8_e5m2"], {"default": "default", "tooltip": "权重加载精度，显存紧张可改 fp8"}),
             "文本编码器": (clips, {"default": _default_in(clips, _PREFER["clip"]), "tooltip": "CLIP 文本编码器（text_encoders 目录）"}),
-            "编码器类型": (clip_types, {"default": "krea2", "tooltip": "Krea2 模型固定选 krea2"}),
+            "编码器类型": (clip_types, {"default": "krea2", "tooltip": "按主模型选：Krea2=krea2，千问 2.1=qwen_image，MOSS=moss_image，Z-Image=stable_diffusion"}),
             "VAE": (vaes, {"default": _default_in(vaes, _PREFER["vae"]), "tooltip": "VAE 解码器（vae 目录）"}),
         }
 

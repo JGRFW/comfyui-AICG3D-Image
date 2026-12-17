@@ -15,7 +15,7 @@ AICG3D-Image 加载器 ──模型包──▶ AICG3D-Image 提示词与尺寸 
 ## 为什么值得装
 
 - **三个节点就是全部。** 加载器管模型和 LoRA，提示词节点管文字和尺寸，采样器管出图，中间零接线，新手第一次打开就知道点哪里。
-- **13 套 Krea2 预设风格，选中即用。** 加载器最顶端一个下拉，人像、赛博、胶片、机甲、水彩、产品、海报全在里面。选中就**自动把主模型 / 精度 / 文本编码器 / 编码器类型 / VAE 换成 Krea2 那一套**，再写好全部 LoRA 名字、强度和开关，出图效果直接到位。下拉项带模型名前缀（如「Krea2 · 01 人像写真·MJ电影感」），以后加别的模型的预设也不会混淆。
+- **16 套预设风格，选中即用：Krea2 13 套 + MOSS / Qwen 2.1 / Z-Image 各 1 套默认。** 加载器最顶端一个下拉，人像、赛博、胶片、机甲、水彩、产品、海报全在里面，换模型也是一选即换。选中就**自动把主模型 / 精度 / 文本编码器 / 编码器类型 / VAE 换成该预设所属模型的那一套**，再写好全部 LoRA 名字、强度和开关（其他模型的默认预设会清空 LoRA），出图效果直接到位。下拉项带模型名前缀（如「Krea2 · 01 人像写真·MJ电影感」「MOSS · 默认·MOSS 写实文生图」），多模型并存也不会混淆。
 - **9 路 LoRA 带搜索框，每路只占一行。** 「序号 + 搜索选择框 + 强度 + 启用开关」横向排在一行，行数用 ＋/－ 自由增减。点一下选择框直接打字搜（支持空格多关键字，如 `krea2 柔光`），命中即高亮，点选或回车就加载，不用在几百个文件里翻。开关是真开关，关掉那一路就完全不加载权重，不是把强度调 0。
 - **节点会自己收起来。** 采样器的降噪、噪声、起止步数等五项收在一个开关里，默认收起只占一行，节点更矮；收起时数值照常生效，要用再打开。提示词节点的负面框固定两行，不跟着节点变大。
 - **零依赖、零配置。** 不装任何第三方节点包也能出图；超分和预览都是开关，关着零开销。
@@ -26,25 +26,29 @@ AICG3D-Image 加载器 ──模型包──▶ AICG3D-Image 提示词与尺寸 
 
 | 节点 | 管什么 |
 | --- | --- |
-| **AICG3D-Image 加载器** | 最顶端「预设风格」下拉（13 套 Krea2 预设一键套用：**模型三件套 + 全部 LoRA 一起写好**）；主模型 / 加载精度 / CLIP 文本编码器 / 编码器类型 / VAE；下方 9 路 LoRA，每路横向一行（**搜索选择框：点一下打字筛选，选中即加载并自动启用**），行数可增减，开关关着完全不加载 |
+| **AICG3D-Image 加载器** | 最顶端「预设风格」下拉（16 套预设一键套用：Krea2 13 套 + MOSS / Qwen 2.1 / Z-Image 默认各 1 套，**模型三件套 + 全部 LoRA 一起写好**）；主模型 / 加载精度 / CLIP 文本编码器 / 编码器类型 / VAE；下方 9 路 LoRA，每路横向一行（**搜索选择框：点一下打字筛选，选中即加载并自动启用**），行数可增减，开关关着完全不加载 |
 | **AICG3D-Image 提示词与尺寸** | 正面提示词（大文本框，跟着节点一起放大）/ 负面提示词（固定两行）/ 分辨率档位 / 宽高比 / 批次 / 条件重平衡（文本条件 12 层分层调强）；底部实时显示实际输出尺寸；只有选「自定义」才出现宽、高输入框 |
 | **AICG3D-Image 采样器** | 顶部「辅助参数」折叠开关（降噪 / 添加噪声 / 起始步数 / 结束步数 / 返回剩余噪声）；随机种 / 步数 / CFG / 采样器 / 调度器 / 超分放大 / 采样预览；内部完成 VAE 解码，直出图像 |
 
 ---
 
-## 13 套预设风格
+## 16 套预设风格
 
-加载器顶端下拉直接选，下拉项带模型名前缀（`Krea2 · 01 …`）。选中后：先把**主模型 / 精度 / 文本编码器 / 编码器类型 / VAE** 换成 Krea2 对应的那一套，再把全部 LoRA 名字、强度、开关一次性写好，行数自动展开。
+加载器顶端下拉直接选，下拉项带模型名前缀（`Krea2 · 01 …`、`MOSS · 默认…`）。选中后：先把**主模型 / 精度 / 文本编码器 / 编码器类型 / VAE** 换成该预设所属模型对应的那一套，再把全部 LoRA 名字、强度、开关一次性写好（Krea2 预设写 13 套调的 LoRA；其他模型默认预设清空 LoRA），行数自动展开。
 
-**每套预设绑定的模型档案（`MODEL_PROFILES.KREA2`，写在 `web/js/aicg3d-image.js`）：**
+**每套预设绑定的模型档案（`MODEL_PROFILES`，写在 `web/js/aicg3d-image.js`）：**
 
-| 控件 | Krea2 预设写入的值 |
-| --- | --- |
-| 主模型 | `Krea2\Krea2-kreamania_v2_fp8.safetensors` |
-| 精度 | `default`（界面显示「默认」） |
-| 文本编码器 | `Krea2\qwen3vl_4b_fp8_scaled.safetensors` |
-| 编码器类型 | `krea2` |
-| VAE | `Wan2_1_VAE_bf16.safetensors` |
+| 控件 | Krea2（13 套预设） | MOSS（默认） | Qwen 2.1（默认） | Z-Image（默认） |
+| --- | --- | --- | --- | --- |
+| 主模型 | `Krea2\Krea2-kreamania_v2_fp8.safetensors` | `MOSS\moss_image_base_int8_convrot.safetensors` | `qwen\qwen_image_2.1_int8_convrot.safetensors` | `Z-Image\z_image_turbo_bf16.safetensors` |
+| 精度 | `default`（界面显示「默认」） | `default` | `default` | `default` |
+| 文本编码器 | `Krea2\qwen3vl_4b_fp8_scaled.safetensors` | `qwen3.5_9b_w4a8_gptq.safetensors` | `qwen3vl_8b_int8_convrot.safetensors` | `qwen_3_4b.safetensors`（需自备） |
+| 编码器类型 | `krea2` | `moss_image` | `qwen_image` | `stable_diffusion` |
+| VAE | `Wan2_1_VAE_bf16.safetensors` | `flux2-vae_small.safetensors` | `qwen_image_2.1_vae_bf16.safetensors` | `ae.sft` |
+| LoRA | 见下表 13 套 | 清空（无） | 清空（无） | 清空（无） |
+
+> MOSS / Qwen 2.1 / Z-Image 的默认预设只切「模型三件套」并清掉 Krea2 的 LoRA；它们各自的 LoRA 按需自己加（例如 Qwen 2.1 的 8 步加速 LoRA、Z-Image 的风格 LoRA）。
+> Z-Image 的文本编码器 `qwen_3_4b.safetensors` 不在 ComfyUI 默认包里，需自行放到 `models\text_encoders\`（官方下载：`https://huggingface.co/Comfy-Org/z_image_turbo/resolve/main/split_files/text_encoders/qwen_3_4b.safetensors`，约 8 GB；也可用较小的 `qwen_3_4b_fp8_mixed.safetensors` 并改档案里的文件名）。
 
 本机缺某个模型文件时该项自动跳过并只在控制台提示（不会报错），其余照常套用。
 
@@ -138,6 +142,13 @@ Krea2 蒸馏模型 CFG 固定 1.0，负面提示词留空即可（写了也不�
 ---
 
 ## 更新日志
+
+**3.3.0**
+
+- 新增 3 个模型档案与 3 套默认预设：`MOSS · 默认·MOSS 写实文生图`、`Qwen 2.1 · 默认·Qwen 2.1 文生图`、`Z-Image · 默认·Z-Image 极速文生图`。选中即把主模型 / 精度 / 文本编码器 / 编码器类型 / VAE 一键换成该模型对应的一套，并清空 Krea2 的 LoRA（Krea2 的 13 套预设不受影响）。预设总数 13 → 16。
+- `nodes.py` 的「编码器类型」新增 `moss_image`（MOSS 文本编码器必须选它）。
+- 模型档案表扩展为 Krea2 / MOSS / Qwen 2.1 / Z-Image 四份，README 同步。
+- 注意：Z-Image 的文本编码器 `qwen_3_4b.safetensors` 需自备并放到 `models\text_encoders\`（本机未装，选中 Z-Image 默认预设时该项会跳过并在控制台提示）。
 
 **3.2.0**
 
