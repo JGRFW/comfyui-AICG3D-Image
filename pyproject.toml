@@ -1,7 +1,7 @@
 [project]
 name = "comfyui-aicg3d-image"
 description = "AICG3D-Image 三节点极速出图工作台：模型加载 / 提示词与尺寸 / 采样器"
-version = "3.3.6"
+version = "3.3.7"
 license = { file = "LICENSE" }
 authors = [{ name = "JGRFW" }]
 

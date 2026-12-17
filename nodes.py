@@ -156,11 +156,12 @@ def apply_layer_gain(obj, layer_gain: Optional[Sequence[float]] = None, keep_lev
 # ---------------------------------------------------------------------------
 # 分辨率 / 宽高比计算（按档位总像素面积换算，对齐到 8 像素）
 # ---------------------------------------------------------------------------
-RESOLUTION_MODES = ["480p", "720p", "1080p", "2K", "4K", "自定义"]
+RESOLUTION_MODES = ["480p", "720p", "1MP", "1080p", "2K", "4K", "自定义"]
 # 各档位以 16:9 为基准的总像素面积，换其它宽高比时保持面积不变
 _RES_AREA = {
     "480p": 854 * 480,
     "720p": 1280 * 720,
+    "1MP": 1024 * 1024,
     "1080p": 1920 * 1080,
     "2K": 2560 * 1440,
     "4K": 3840 * 2160,
@@ -405,8 +406,8 @@ class AICG3D_Image_Prompt:
             w = max(16, int(round(w / 16.0)) * 16)
             h = max(16, int(round(h / 16.0)) * 16)
             if model_family == "moss" and MOSS_TEMPLATE is not None:
-                # MOSS 官方推荐总像素 1M–2M；超过上限（2K/4K 档）按面积等比缩回，保持宽高比
-                max_px = float(MOSS_TEMPLATE.get("max_pixels", 2100000))
+                # MOSS 官方默认 1MP（1024×1024）；1440×1440 等 2MP 档容易手部/骨骼畸形，统一封顶约 1.1MP
+                max_px = float(MOSS_TEMPLATE.get("max_pixels", 1100000))
                 if w * h > max_px:
                     scale = math.sqrt(max_px / float(w * h))
                     w = max(16, int(round(w * scale / 16.0)) * 16)

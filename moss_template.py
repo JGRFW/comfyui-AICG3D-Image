@@ -3,7 +3,7 @@
 
 - system_prompt：官方 MOSS Prompt Enhancer 系统提示词（把简短中文扩写成详细英文画面描述）
 - 采样参数：与官方模板一致（25步 / CFG 2.5 / er_sde / simple）
-- max_pixels：官方推荐总像素 1M–2M 左右
+- max_pixels：官方默认 1MP（1024×1024）；MOSS 在约 2MP（1440×1440）时容易手部/骨骼崩坏，封顶约 1.1MP
 """
 
 MOSS_TEMPLATE = {
@@ -22,5 +22,5 @@ MOSS_TEMPLATE = {
     "cfg": 2.5,
     "sampler": "er_sde",
     "scheduler": "simple",
-    "max_pixels": 2100000,
+    "max_pixels": 1100000,
 }

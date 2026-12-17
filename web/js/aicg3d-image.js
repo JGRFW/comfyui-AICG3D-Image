@@ -33,6 +33,7 @@ const NODE_MIN_WIDTH = 430;
 const RES_AREA = {
     "480p": 854 * 480,
     "720p": 1280 * 720,
+    "1MP": 1024 * 1024,
     "1080p": 1920 * 1080,
     "2K": 2560 * 1440,
     "4K": 3840 * 2160,
@@ -78,7 +79,7 @@ const MODEL_PROFILES = {
     MOSS: {
         name: "MOSS",
         hint: "推荐 25步 · CFG 2.5",
-        hintTitle: "MOSS 不挂 8 步加速 LoRA 时推荐：步数 25，CFG 2.5，采样器 er_sde，调度器 simple。仅作提示，不会自动改采样器参数。",
+        hintTitle: "MOSS 不挂 8 步加速 LoRA 时推荐：步数 25，CFG 2.5，采样器 er_sde，调度器 simple，分辨率 1MP（1024×1024，选 MOSS 预设时自动设置）。仅作提示，不会自动改采样器参数。",
         rec: { steps: "25步", cfg: "CFG 2.5", sampler: "er_sde", scheduler: "simple" },
         // MOSS 专用模板（选中 MOSS 预设时才自动套用到采样器节点）
         template: { steps: 25, cfg: 2.5, sampler: "er_sde", scheduler: "simple" },
@@ -921,6 +922,16 @@ function applyMossTemplate(loaderNode, template) {
         set(sampler, "CFG", template.cfg);
         set(sampler, "采样器", template.sampler);
         set(sampler, "调度器", template.scheduler);
+    }
+    // MOSS 分辨率改回官方默认 1MP（1:1 即 1024×1024，1080p 档是 1440×1440 易出手指畸形）
+    for (const promptNode of downstreamNodesByType(loaderNode, PROMPT_CLASS)) {
+        const resWidget = widgetOf(promptNode, "分辨率");
+        if (!resWidget) continue;
+        const options = comboValues(resWidget);
+        if (!options.length || options.includes("1MP")) {
+            setWidgetValue(promptNode, "分辨率", "1MP");
+            changed += 1;
+        }
     }
     if (changed) {
         console.log(`[AICG3D-Image] 已套用 MOSS 专用模板：步数 ${template.steps} / CFG ${template.cfg} / ${template.sampler} / ${template.scheduler}`);
