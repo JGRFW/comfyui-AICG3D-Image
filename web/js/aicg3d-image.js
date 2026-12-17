@@ -64,6 +64,8 @@ const PRESET_MANUAL = "无（手动调整）";  // 默认项：不改任何模�
 const MODEL_PROFILES = {
     KREA2: {
         name: "Krea2",
+        hint: "推荐 8–10步 · CFG 1.0",
+        hintTitle: "Krea2 是蒸馏模型，不挂加速 LoRA 也只需低步数：步数 8–10，CFG 1.0（负面提示词不生效）。仅作提示，不会自动改采样器参数。",
         widgets: {
             "主模型": "Krea2\\Krea2-kreamania_v2_fp8.safetensors",
             "精度": "default",
@@ -74,6 +76,8 @@ const MODEL_PROFILES = {
     },
     MOSS: {
         name: "MOSS",
+        hint: "推荐 25步 · CFG 2.5",
+        hintTitle: "MOSS 不挂 8 步加速 LoRA 时推荐：步数 25，CFG 2.5，采样器 er_sde，调度器 simple。仅作提示，不会自动改采样器参数。",
         widgets: {
             "主模型": "MOSS\\moss_image_base_int8_convrot.safetensors",
             "精度": "default",
@@ -84,6 +88,8 @@ const MODEL_PROFILES = {
     },
     QWEN: {
         name: "Qwen 2.1",
+        hint: "推荐 25步 · CFG 1.0",
+        hintTitle: "Qwen 2.1 不挂 8 步加速 LoRA 时推荐：步数 25，CFG 1.0，采样器 euler，调度器 simple。仅作提示，不会自动改采样器参数。",
         widgets: {
             "主模型": "qwen\\qwen_image_2.1_int8_convrot.safetensors",
             "精度": "default",
@@ -94,6 +100,8 @@ const MODEL_PROFILES = {
     },
     ZIMAGE: {
         name: "Z-Image",
+        hint: "推荐 8–9步 · CFG 1.0",
+        hintTitle: "Z-Image Turbo 不挂加速 LoRA 时推荐：步数 8–9，CFG 1.0，采样器 res_multistep / euler，调度器 simple。仅作提示，不会自动改采样器参数。",
         widgets: {
             "主模型": "Z-Image\\z_image_turbo_bf16.safetensors",
             "精度": "default",
@@ -346,6 +354,8 @@ function ensureStyle() {
 .k2-preset{padding:6px 9px}
 .k2-preset .k2-label{color:#7fd4ff;font-weight:700}
 .k2-preset .k2-count{font-size:10px;color:#777;flex:0 0 auto}
+.k2-preset .k2-count.k2-hint-on{font-size:10px;color:#ffd479;background:#332a12;border:1px solid #5a4a20;
+  border-radius:8px;padding:2px 6px;line-height:1.25;white-space:nowrap;font-variant-numeric:tabular-nums}
 `;
     document.head.append(style);
 }
@@ -758,6 +768,20 @@ function buildPresetPanel(node, built) {
     row.append(label, select, count);
     panel.append(row);
 
+    /** 右侧小标签：选中预设时变成该模型的「推荐步数 · CFG」提示（未挂加速 LoRA），手动/未选时显示预设总数 */
+    function updateBadge(preset) {
+        const profile = preset ? MODEL_PROFILES[preset.model] : null;
+        if (profile?.hint) {
+            count.textContent = profile.hint;
+            count.classList.add("k2-hint-on");
+            count.title = profile.hintTitle || profile.hint;
+        } else {
+            count.textContent = `${LOADER_PRESETS.length} 套`;
+            count.classList.remove("k2-hint-on");
+            count.removeAttribute("title");
+        }
+    }
+
     const options = [PRESET_MANUAL, ...LOADER_PRESETS.map(presetLabel)];
     select.innerHTML = "";
     for (const value of options) {
@@ -777,6 +801,7 @@ function buildPresetPanel(node, built) {
         select.value = PRESET_MANUAL;
         node.properties = node.properties || {};
         node.properties.imgPreset = PRESET_MANUAL;
+        updateBadge(null);
     }
 
     /** 手动改主模型 / 精度 / 文本编码器 / 编码器类型 / VAE，也回到「无（手动调整）」 */
@@ -805,7 +830,10 @@ function buildPresetPanel(node, built) {
     /** 载入工作流时，按保存的属性显示当前预设（只显示，不重写模型与 LoRA 值） */
     function show() {
         const resolved = resolveSaved(node.properties?.imgPreset);
-        if (resolved) select.value = resolved;
+        if (resolved) {
+            select.value = resolved;
+            updateBadge(LOADER_PRESETS.find((item) => presetLabel(item) === resolved) || null);
+        }
     }
 
     /** 套用预设：先换模型三件套，再把 9 路 LoRA 全部写成预设值 */
@@ -863,6 +891,7 @@ function buildPresetPanel(node, built) {
             built.sync();
             node.properties = node.properties || {};
             node.properties.imgPreset = value;
+            updateBadge(preset);
         } finally {
             applying = false;
         }
@@ -874,6 +903,7 @@ function buildPresetPanel(node, built) {
         if (select.value === PRESET_MANUAL) {
             node.properties = node.properties || {};
             node.properties.imgPreset = PRESET_MANUAL;
+            updateBadge(null);
             return;
         }
         apply(select.value);
