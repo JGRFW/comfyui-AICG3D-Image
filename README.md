@@ -42,13 +42,13 @@ AICG3D-Image 加载器 ──模型包──▶ AICG3D-Image 提示词与尺寸 
 | --- | --- | --- | --- | --- |
 | 主模型 | `Krea2\Krea2-kreamania_v2_fp8.safetensors` | `MOSS\moss_image_base_int8_convrot.safetensors` | `qwen\qwen_image_2.1_int8_convrot.safetensors` | `Z-Image\z_image_turbo_bf16.safetensors` |
 | 精度 | `default`（界面显示「默认」） | `default` | `default` | `default` |
-| 文本编码器 | `Krea2\qwen3vl_4b_fp8_scaled.safetensors` | `qwen3.5_9b_w4a8_gptq.safetensors` | `qwen3vl_8b_int8_convrot.safetensors` | `qwen_3_4b.safetensors`（需自备） |
+| 文本编码器 | `Krea2\qwen3vl_4b_fp8_scaled.safetensors` | `qwen3.5_9b_w4a8_gptq.safetensors` | `qwen3vl_8b_int8_convrot.safetensors` | `qwen_3_4b.safetensors`（或 `qwen_3_4b_fp8_mixed.safetensors`，需自备） |
 | 编码器类型 | `krea2` | `moss_image` | `qwen_image` | `stable_diffusion` |
 | VAE | `Wan2_1_VAE_bf16.safetensors` | `flux2-vae_small.safetensors` | `qwen_image_2.1_vae_bf16.safetensors` | `ae.sft` |
 | LoRA | 见下表 13 套 | 清空（无） | 清空（无） | 清空（无） |
 
 > MOSS / Qwen 2.1 / Z-Image 的默认预设只切「模型三件套」并清掉 Krea2 的 LoRA；它们各自的 LoRA 按需自己加（例如 Qwen 2.1 的 8 步加速 LoRA、Z-Image 的风格 LoRA）。
-> Z-Image 的文本编码器 `qwen_3_4b.safetensors` 不在 ComfyUI 默认包里，需自行放到 `models\text_encoders\`（官方下载：`https://huggingface.co/Comfy-Org/z_image_turbo/resolve/main/split_files/text_encoders/qwen_3_4b.safetensors`，约 8 GB；也可用较小的 `qwen_3_4b_fp8_mixed.safetensors` 并改档案里的文件名）。
+> Z-Image 的文本编码器 `qwen_3_4b.safetensors` 不在 ComfyUI 默认包里，需自行放到 `models\text_encoders\`（约 8 GB；也可用较小的 `qwen_3_4b_fp8_mixed.safetensors` 约 5.6 GB，档案里两种文件名都认，本机有哪个自动选哪个）。镜像下载：`https://hf-mirror.com/Comfy-Org/z_image_turbo/resolve/main/split_files/text_encoders/qwen_3_4b.safetensors`。
 
 本机缺某个模型文件时该项自动跳过并只在控制台提示（不会报错），其余照常套用。
 

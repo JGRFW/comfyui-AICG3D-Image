@@ -97,7 +97,7 @@ const MODEL_PROFILES = {
         widgets: {
             "主模型": "Z-Image\\z_image_turbo_bf16.safetensors",
             "精度": "default",
-            "文本编码器": "qwen_3_4b.safetensors",
+            "文本编码器": ["qwen_3_4b.safetensors", "qwen_3_4b_fp8_mixed.safetensors"],
             "编码器类型": "stable_diffusion",
             "VAE": "ae.sft",
         },
@@ -817,14 +817,21 @@ function buildPresetPanel(node, built) {
             // 1) 模型档案：主模型 / 精度 / 文本编码器 / 编码器类型 / VAE
             const profile = MODEL_PROFILES[preset.model];
             if (profile) {
-                for (const [widgetName, widgetValue] of Object.entries(profile.widgets)) {
+                for (const [widgetName, rawValue] of Object.entries(profile.widgets)) {
                     const widget = widgetOf(node, widgetName);
                     if (!widget) continue;
                     const candidates = comboValues(widget);
-                    // 本机模型列表里没有的文件跳过（不报错），避免后端校验失败
-                    if (candidates.length && !candidates.includes(String(widgetValue))) {
-                        console.warn(`[AICG3D-Image] 预设「${presetLabel(preset)}」需要的模型未安装，已跳过 ${widgetName}：${widgetValue}`);
-                        continue;
+                    // 档案值可以是单个文件名，也可以是备选文件名数组（本机有哪个用哪个）
+                    const wanted = Array.isArray(rawValue) ? rawValue.map(String) : [String(rawValue)];
+                    let widgetValue = wanted[0];
+                    if (candidates.length) {
+                        const hit = wanted.find((name) => candidates.includes(name));
+                        // 本机模型列表里一个都没有：跳过（不报错），避免后端校验失败
+                        if (!hit) {
+                            console.warn(`[AICG3D-Image] 预设「${presetLabel(preset)}」需要的模型未安装，已跳过 ${widgetName}：${wanted.join(" / ")}`);
+                            continue;
+                        }
+                        widgetValue = hit;
                     }
                     setWidgetValue(node, widgetName, widgetValue);
                 }
