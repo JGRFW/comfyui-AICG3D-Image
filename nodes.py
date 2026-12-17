@@ -171,6 +171,29 @@ def _align8(v: float) -> int:
     return max(64, int(round(v / 8.0)) * 8)
 
 
+def _latent_kind(model, unet_name: str, vae_name: str) -> str:
+    """判断主模型需要哪种空潜空间。Flux2 架构（MOSS / Flux2 系列）必须用 128 通道 /16 下采样的专用潜空间，
+    普通 EmptyLatentImage（4 通道 /8）会让 MOSS 出图出现满屏网格/菱形花屏。"""
+    try:
+        base = getattr(model, "model", model)
+        fmt = getattr(base, "latent_format", None)
+        if fmt is not None and fmt.__class__.__name__ == "Flux2":
+            return "flux2"
+    except Exception:
+        pass
+    low = f"{unet_name or ''} {vae_name or ''}".lower()
+    if "moss" in low or "flux2" in low or "flux-2" in low or "flux_2" in low:
+        return "flux2"
+    return ""
+
+
+def _empty_flux2_latent(w: int, h: int, batch: int):
+    """等价于官方 EmptyFlux2LatentImage：torch.zeros([batch, 128, h//16, w//16])。"""
+    import comfy.model_management as mm
+
+    return {"samples": torch.zeros([batch, 128, h // 16, w // 16], device=mm.intermediate_device())}
+
+
 def _calc_size(resolution: str, aspect: str, custom_w: int, custom_h: int):
     """分辨率档位 + 宽高比 → 实际宽高；选「自定义」则直接用传入的宽高。"""
     if resolution == "自定义":
@@ -245,7 +268,7 @@ class AICG3D_Image_ModelLoader:
                 continue
             model = loader.load_lora_model_only(model, lora_name, strength)[0]
 
-        return ({"model": model, "clip": clip, "vae": vae},)
+        return ({"model": model, "clip": clip, "vae": vae, "latent_kind": _latent_kind(model, 主模型, VAE)},)
 
 
 # ===========================================================================
@@ -301,7 +324,13 @@ class AICG3D_Image_Prompt:
 
         # 分辨率换算 + 空潜空间
         w, h = _calc_size(分辨率, 宽高比, 宽度, 高度)
-        latent = EmptyLatentImage().generate(w, h, 批次)[0]
+        if 模型包.get("latent_kind") == "flux2":
+            # Flux2 / MOSS 潜空间按 16 像素对齐（h//16, w//16）
+            w = max(16, int(round(w / 16.0)) * 16)
+            h = max(16, int(round(h / 16.0)) * 16)
+            latent = _empty_flux2_latent(w, h, 批次)
+        else:
+            latent = EmptyLatentImage().generate(w, h, 批次)[0]
 
         pipe = {
             "model": 模型包["model"],
