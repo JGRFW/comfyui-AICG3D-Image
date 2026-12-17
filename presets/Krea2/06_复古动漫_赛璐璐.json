@@ -1,0 +1,18 @@
+{
+  "label": "06 复古动漫·赛璐璐",
+  "model": "KREA2",
+  "loras": [
+    [
+      "RETROANIME",
+      1.0
+    ],
+    [
+      "AFTER",
+      0.3
+    ],
+    [
+      "SOFTLIGHT",
+      0.3
+    ]
+  ]
+}

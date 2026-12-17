@@ -60,7 +60,7 @@ const PRESET_MANUAL = "无（手动调整）";  // 默认项：不改任何模�
  * 主模型 / 精度 / 文本编码器 / 编码器类型 / VAE 一起换成该模型对应的一套，
  * 再把 LoRA 按预设写好。所以「预设风格」永远属于某个模型，不会串。
  * 以后加 MOSS、千问等模型的预设：在 MODEL_PROFILES 里新增一份档案（键名如 MOSS、QWEN），
- * 再在 LOADER_PRESETS 里把对应预设的 model 指向它即可，两边互不干扰。
+ * 再在模板文件夹 presets/<模型>/ 里放模板 JSON 即可，两边互不干扰。
  */
 const MODEL_PROFILES = {
     KREA2: {
@@ -141,9 +141,16 @@ const K2_LORAS = {
     REBEL:      "Krea2\\loras\\RebelMidjourney_29.safetensors",
 };
 
-// 16 套预设：model 指向 MODEL_PROFILES 里的模型档案；label 为名称；loras 为 [别名, 强度] 列表（顺序即槽位顺序）
-// 前 13 套为 Krea2 风格预设；后 3 套为 MOSS / Qwen 2.1 / Z-Image 的默认预设（清空 LoRA，只切模型三件套）
-const LOADER_PRESETS = [
+// 顶部 4 套默认模型文生图（顺序：Krea2 → Qwen 2.1 → Z-Image → MOSS；清空 LoRA，只切模型三件套）
+const DEFAULT_PRESETS = [
+    { model: "KREA2", label: "默认·Krea2 文生图", loras: [] },
+    { model: "QWEN", label: "默认·Qwen 2.1 文生图", loras: [] },
+    { model: "ZIMAGE", label: "默认·Z-Image 极速文生图", loras: [] },
+    { model: "MOSS", label: "默认·MOSS 写实文生图", loras: [] },
+];
+
+// Krea2 的 13 套风格模板：运行时由后端扫描 presets/Krea2 文件夹读取；这里是扫描失败时的兜底
+const KREA2_TEMPLATES = [
     { model: "KREA2", label: "01 人像写真·MJ电影感", loras: [["REALISM", 0.8], ["PORTRAIT", 0.45], ["MJFILTER", 0.4], ["SOFTLIGHT", 0.4], ["AFTER", 0.35]] },
     { model: "KREA2", label: "02 风情万种·唯美氛围", loras: [["PORTRAIT", 0.65], ["STYLE_FQ", 0.55], ["BODY", 0.4], ["SOFTLIGHT", 0.45], ["REFUSAL", 0.5]] },
     { model: "KREA2", label: "03 MJ美学·通用质感", loras: [["K10000", 0.55], ["TEXTURE", 0.55], ["MJFILTER", 0.7], ["AFTER", 0.5], ["SOFTLIGHT", 0.5]] },
@@ -157,10 +164,52 @@ const LOADER_PRESETS = [
     { model: "KREA2", label: "11 粉彩童话·治愈插画", loras: [["WARMPASTEL", 0.8], ["AFTER", 0.35], ["MJFILTER", 0.3]] },
     { model: "KREA2", label: "12 紫色潮流·平面海报", loras: [["PURPLE", 0.85], ["AFTER", 0.4], ["MJFILTER", 0.35]] },
     { model: "KREA2", label: "13 MJ原生·天空之城", loras: [["REBEL", 0.55], ["AFTER", 0.45], ["MJFILTER", 0.4], ["SOFTLIGHT", 0.4]] },
-    { model: "MOSS", label: "默认·MOSS 写实文生图", loras: [] },
-    { model: "QWEN", label: "默认·Qwen 2.1 文生图", loras: [] },
-    { model: "ZIMAGE", label: "默认·Z-Image 极速文生图", loras: [] },
 ];
+
+/** 4 个模板文件夹：后端扫描失败时也先显示这 4 个文件夹（Krea2 含 13 套内置模板） */
+function fallbackPresetFolders() {
+    return [
+        { name: "Krea2", title: "Krea2 模板", presets: KREA2_TEMPLATES.map((p) => ({ ...p })) },
+        { name: "Qwen2.1", title: "Qwen 2.1 模板", presets: [] },
+        { name: "Z-Image", title: "Z-Image 模板", presets: [] },
+        { name: "MOSS", title: "MOSS 模板", presets: [] },
+    ];
+}
+
+let PRESET_FOLDERS = fallbackPresetFolders();
+
+/** 实时扫描插件 presets 文件夹：把模板 JSON 拖进去后重新打开下拉即可看到 */
+async function refreshPresetFolders() {
+    try {
+        const response = await fetch("/aicg3d-image/presets", { cache: "no-store" });
+        if (!response.ok) return PRESET_FOLDERS;
+        const data = await response.json();
+        if (data && Array.isArray(data.folders)) {
+            PRESET_FOLDERS = data.folders.map((folder) => ({
+                name: String(folder.name || ""),
+                title: String(folder.title || folder.name || ""),
+                presets: Array.isArray(folder.presets) ? folder.presets : [],
+            }));
+        }
+    } catch (error) {
+        console.warn("[AICG3D-Image] 预设文件夹扫描失败，使用内置列表", error);
+    }
+    return PRESET_FOLDERS;
+}
+
+/** 全部可选预设：4 套默认模型文生图 + 各模板文件夹里的模板 */
+function allPresetList() {
+    const list = [...DEFAULT_PRESETS];
+    for (const folder of PRESET_FOLDERS) {
+        for (const preset of folder.presets || []) list.push(preset);
+    }
+    return list;
+}
+
+function findPreset(value) {
+    const presets = allPresetList();
+    return presets.find((item) => presetLabel(item) === value) || presets.find((item) => item.label === value) || null;
+}
 
 /** 预设在下拉里的显示名：模型名打头，如「Krea2 · 01 人像写真·MJ电影感」，多模型并存时一眼分得清 */
 function presetLabel(preset) {
@@ -364,6 +413,26 @@ function ensureStyle() {
 .k2-preset{padding:6px 9px}
 .k2-preset .k2-label{color:#7fd4ff;font-weight:700}
 .k2-preset .k2-count{font-size:10px;color:#777;flex:0 0 auto}
+.k2-preset-trigger{display:flex;align-items:center;justify-content:space-between;gap:6px;cursor:pointer;text-align:left;box-sizing:border-box;font-family:inherit;overflow:hidden}
+.k2-preset-trigger-text{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#e2e2e2;font-size:11px}
+.k2-preset-caret{flex:0 0 auto;color:#8aa;font-size:9px;line-height:1}
+.k2-preset-menu{position:fixed;z-index:120000;background:#1b1b1b;border:1px solid #3d5a6c;border-radius:8px;
+  box-shadow:0 8px 24px rgba(0,0,0,.6);overflow-y:auto;padding:5px;box-sizing:border-box;
+  font-size:11px;line-height:1.5;color:#dcdcdc;font-family:inherit}
+.k2-preset-sep{height:1px;background:#2c2c2c;margin:4px 2px}
+.k2-preset-item{padding:5px 8px;border-radius:5px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.k2-preset-item:hover{background:#264a5e;color:#fff}
+.k2-preset-item.is-active{background:#3d3113;color:#ffd479;font-weight:700}
+.k2-preset-sub{padding-left:22px;color:#c8c8c8}
+.k2-folder-head{display:flex;align-items:center;gap:5px;padding:5px 7px;border-radius:5px;cursor:pointer;color:#7fd4ff}
+.k2-folder-head:hover{background:#1f3a4a;color:#bfe9ff}
+.k2-folder-arrow{flex:0 0 10px;width:10px;font-size:9px;color:#7f9aa8;text-align:center}
+.k2-folder-icon{flex:0 0 auto;font-size:11px}
+.k2-folder-name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.k2-folder-count{flex:0 0 auto;min-width:18px;padding:0 5px;height:16px;line-height:16px;border-radius:8px;
+  background:#243f4f;color:#a9d8ee;font-size:9px;text-align:center;font-variant-numeric:tabular-nums}
+.k2-folder-items{display:flex;flex-direction:column;gap:1px;margin:1px 0 3px 12px;padding-left:6px;border-left:1px solid #2f3f48}
+.k2-folder-empty{padding:4px 8px;color:#7f8a90;font-size:10px}
 .k2-rec{display:flex;align-items:center;gap:6px;height:22px;padding:0 7px;box-sizing:border-box;flex:0 0 22px;
   background:#221d10;border:1px solid #4d3f1b;border-radius:6px;overflow:hidden}
 .k2-rec-tag{flex:0 0 auto;font-size:9px;font-weight:700;letter-spacing:.08em;color:#ffd479;
@@ -952,40 +1021,44 @@ function buildPresetPanel(node, built) {
     const panel = el("div", "k2-panel k2-preset");
     const row = el("div", "k2-row");
     const label = el("span", "k2-label", "预设风格");
-    const select = document.createElement("select");
-    select.className = "k2-select";
-    select.title = "一键套用预设：先把主模型 / 精度 / 文本编码器 / 编码器类型 / VAE 换成该预设所属模型的那一套，再写好全部 LoRA 与强度";
-    const count = el("span", "k2-count", `${LOADER_PRESETS.length} 套`);
-    row.append(label, select, count);
+    const trigger = document.createElement("button");
+    trigger.type = "button";
+    trigger.className = "k2-select k2-preset-trigger";
+    trigger.title = "一键套用预设：先换主模型 / 精度 / 文本编码器 / 编码器类型 / VAE，再写好全部 LoRA 与强度；下方文件夹可展开选择模板";
+    const triggerText = el("span", "k2-preset-trigger-text", PRESET_MANUAL);
+    const caret = el("span", "k2-preset-caret", "▾");
+    trigger.append(triggerText, caret);
+    const count = el("span", "k2-count", "");
+    row.append(label, trigger, count);
     panel.append(row);
 
-    /** 右侧小标签：只显示预设总数（推荐参数已显示在采样器节点顶部，这里不再重复） */
+    let currentValue = PRESET_MANUAL;
+    let applying = false;   // 套用预设的过程中，屏蔽「手动改动」回调
+    let menu = null;        // 展开的下拉菜单（挂在 body 上，避免被节点裁切）
+    const openFolders = new Set();
+
     function updateBadge() {
-        count.textContent = `${LOADER_PRESETS.length} 套`;
+        count.textContent = `${allPresetList().length} 套`;
         count.classList.remove("k2-hint-on");
         count.removeAttribute("title");
     }
+    updateBadge();
 
-    const options = [PRESET_MANUAL, ...LOADER_PRESETS.map(presetLabel)];
-    select.innerHTML = "";
-    for (const value of options) {
-        const option = document.createElement("option");
-        option.value = value;
-        option.textContent = value;
-        select.append(option);
+    function setCurrent(value) {
+        currentValue = value || PRESET_MANUAL;
+        triggerText.textContent = currentValue;
+        trigger.title = currentValue;
     }
-    select.value = PRESET_MANUAL;
+    setCurrent(PRESET_MANUAL);
 
-    let applying = false;   // 套用预设的过程中，屏蔽「手动改动」回调
-
-    /** 手动改动（模型三件套或 LoRA）后，把下拉显示回到「无（手动调整）」 */
+    /** 手动改动（模型三件套或 LoRA）后，把显示回到「无（手动调整）」 */
     function markManual() {
         if (applying) return;
-        if (select.value === PRESET_MANUAL) return;
-        select.value = PRESET_MANUAL;
+        if (currentValue === PRESET_MANUAL) return;
+        setCurrent(PRESET_MANUAL);
         node.properties = node.properties || {};
         node.properties.imgPreset = PRESET_MANUAL;
-        updateBadge(null);
+        updateBadge();
         refreshGraphSamplerHints(node.graph);
     }
 
@@ -1007,8 +1080,8 @@ function buildPresetPanel(node, built) {
     /** 旧存档里存的是不带模型前缀的名字，这里兼容一下 */
     function resolveSaved(saved) {
         if (!saved) return null;
-        if (options.includes(saved)) return saved;
-        const hit = LOADER_PRESETS.find((item) => item.label === saved);
+        if (saved === PRESET_MANUAL) return PRESET_MANUAL;
+        const hit = findPreset(saved);
         return hit ? presetLabel(hit) : null;
     }
 
@@ -1016,14 +1089,41 @@ function buildPresetPanel(node, built) {
     function show() {
         const resolved = resolveSaved(node.properties?.imgPreset);
         if (resolved) {
-            select.value = resolved;
-            updateBadge(LOADER_PRESETS.find((item) => presetLabel(item) === resolved) || null);
+            setCurrent(resolved);
+            updateBadge();
+        }
+    }
+
+    /** 套用模板里附带的采样器 / 分辨率 / 倍数（如果模板写了这些字段） */
+    function applyTemplateExtras(preset) {
+        const sampler = { steps: preset.steps, cfg: preset.cfg, sampler: preset.sampler, scheduler: preset.scheduler };
+        if (Object.values(sampler).some((v) => v !== undefined && v !== null && v !== "")) {
+            for (const samplerNode of downstreamNodesByType(node, SAMPLER_CLASS)) {
+                for (const [name, value] of [["步数", sampler.steps], ["CFG", sampler.cfg], ["采样器", sampler.sampler], ["调度器", sampler.scheduler]]) {
+                    if (value === undefined || value === null || value === "") continue;
+                    const widget = widgetOf(samplerNode, name);
+                    if (!widget) continue;
+                    const opts = comboValues(widget);
+                    if (opts.length && !opts.map(String).includes(String(value))) continue;
+                    setWidgetValue(samplerNode, name, value);
+                }
+            }
+        }
+        for (const promptNode of downstreamNodesByType(node, PROMPT_CLASS)) {
+            if (preset.resolution) {
+                const w = widgetOf(promptNode, "分辨率");
+                const opts = comboValues(w);
+                if (w && (!opts.length || opts.includes(String(preset.resolution)))) setWidgetValue(promptNode, "分辨率", String(preset.resolution));
+            }
+            if (preset.multiple !== undefined && preset.multiple !== null) {
+                if (widgetOf(promptNode, "倍数")) setWidgetValue(promptNode, "倍数", Number(preset.multiple));
+            }
         }
     }
 
     /** 套用预设：先换模型三件套，再把 9 路 LoRA 全部写成预设值 */
     function apply(value) {
-        const preset = LOADER_PRESETS.find((item) => presetLabel(item) === value || item.label === value);
+        const preset = findPreset(value);
         if (!preset) return;
         applying = true;
         const missing = [];
@@ -1051,9 +1151,11 @@ function buildPresetPanel(node, built) {
             // 2) LoRA 槽位
             let lastUsed = 0;
             for (let index = 1; index <= SLOT_COUNT; index += 1) {
-                const slot = preset.loras[index - 1];
+                const slot = preset.loras?.[index - 1];
                 if (slot) {
-                    const name = K2_LORAS[slot[0]] || "";
+                    const rawName = String(slot[0] ?? "");
+                    // 模板里可以写内置别名（如 REALISM），也可以直接写 LoRA 文件名
+                    const name = K2_LORAS[rawName] || (/[\\/]|\.safetensors$/i.test(rawName) ? rawName : "");
                     // 本机模型列表里没有的文件跳过，避免后端校验报错；跨文件夹时按文件名自动匹配
                     const loraHit = name ? pickModelCandidate(comboValues(widgetOf(node, `LoRA_${index}`)), [name]) : null;
                     if (loraHit) {
@@ -1080,31 +1182,163 @@ function buildPresetPanel(node, built) {
             built.sync();
             node.properties = node.properties || {};
             node.properties.imgPreset = value;
-            updateBadge(preset);
+            setCurrent(value);
+            updateBadge();
         } finally {
             applying = false;
         }
         refreshLayout(node);
         refreshGraphSamplerHints(node.graph);
+        applyTemplateExtras(preset);
         if (preset.model === "MOSS" && profile?.template) {
             try { applyMossTemplate(node, profile.template); } catch (error) { console.error("[AICG3D-Image] MOSS 模板套用失败", error); }
         }
         if (missing.length) showMissingModelsToast(presetLabel(preset), missing);
     }
 
-    select.addEventListener("pointerdown", (event) => event.stopPropagation());
-    select.addEventListener("change", () => {
-        if (select.value === PRESET_MANUAL) {
+    function choose(value) {
+        closeMenu();
+        if (value === PRESET_MANUAL) {
+            setCurrent(PRESET_MANUAL);
             node.properties = node.properties || {};
             node.properties.imgPreset = PRESET_MANUAL;
-            updateBadge(null);
+            updateBadge();
             refreshGraphSamplerHints(node.graph);
             return;
         }
-        apply(select.value);
+        apply(value);
+    }
+
+    function positionMenu() {
+        if (!menu) return;
+        const rect = trigger.getBoundingClientRect();
+        const width = Math.max(280, rect.width);
+        const left = Math.max(8, Math.min(window.innerWidth - width - 8, rect.left));
+        menu.style.left = `${left}px`;
+        menu.style.width = `${width}px`;
+        menu.style.top = `${rect.bottom + 4}px`;
+        menu.style.maxHeight = `${Math.max(160, Math.min(420, window.innerHeight - rect.bottom - 16))}px`;
+    }
+
+    function renderMenu() {
+        if (!menu) return;
+        menu.innerHTML = "";
+        const addItem = (value, text, active, extraClass) => {
+            const item = el("div", `k2-preset-item${active ? " is-active" : ""}${extraClass ? ` ${extraClass}` : ""}`, text);
+            item.title = text;
+            item.addEventListener("click", (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                choose(value);
+            });
+            menu.append(item);
+        };
+
+        addItem(PRESET_MANUAL, PRESET_MANUAL, currentValue === PRESET_MANUAL);
+        menu.append(el("div", "k2-preset-sep"));
+
+        // 顶部 4 套默认模型文生图
+        for (const preset of DEFAULT_PRESETS) {
+            const value = presetLabel(preset);
+            addItem(value, value, currentValue === value);
+        }
+        menu.append(el("div", "k2-preset-sep"));
+
+        // 4 个模板文件夹（默认折叠，点开才显示里面的模板，避免下拉太长）
+        for (const folder of PRESET_FOLDERS) {
+            const presets = folder.presets || [];
+            const open = openFolders.has(folder.name);
+            const head = el("div", `k2-folder-head${open ? " is-open" : ""}`);
+            head.append(
+                el("span", "k2-folder-arrow", open ? "▾" : "▸"),
+                el("span", "k2-folder-icon", "📁"),
+                el("span", "k2-folder-name", folder.title || folder.name),
+                el("span", "k2-folder-count", `${presets.length}`),
+            );
+            head.addEventListener("click", (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                if (openFolders.has(folder.name)) openFolders.delete(folder.name);
+                else openFolders.add(folder.name);
+                renderMenu();
+            });
+            menu.append(head);
+            if (open) {
+                const box = el("div", "k2-folder-items");
+                if (!presets.length) {
+                    box.append(el("div", "k2-folder-empty", `空 · 把模板 JSON 放进 presets/${folder.name}`));
+                } else {
+                    for (const preset of presets) {
+                        const value = presetLabel(preset);
+                        const item = el("div", `k2-preset-item k2-preset-sub${currentValue === value ? " is-active" : ""}`, preset.label || value);
+                        item.title = `模板文件：presets/${preset.source || `${folder.name}/`}`;
+                        item.addEventListener("click", (event) => {
+                            event.preventDefault();
+                            event.stopPropagation();
+                            choose(value);
+                        });
+                        box.append(item);
+                    }
+                }
+                menu.append(box);
+            }
+        }
+    }
+
+    function onDocPointerDown(event) {
+        if (!menu) return;
+        if (menu.contains(event.target) || trigger.contains(event.target)) return;
+        closeMenu();
+    }
+    function onDocKeyDown(event) {
+        if (event.key === "Escape") closeMenu();
+    }
+    function onWindowMove() { closeMenu(); }
+
+    function closeMenu() {
+        if (!menu) return;
+        document.removeEventListener("pointerdown", onDocPointerDown, true);
+        document.removeEventListener("keydown", onDocKeyDown, true);
+        window.removeEventListener("resize", onWindowMove);
+        window.removeEventListener("blur", onWindowMove);
+        menu.remove();
+        menu = null;
+    }
+
+    function openMenu() {
+        closeMenu();
+        menu = el("div", "k2-preset-menu");
+        menu.addEventListener("pointerdown", (event) => event.stopPropagation());
+        menu.addEventListener("wheel", (event) => event.stopPropagation());
+        document.body.append(menu);
+        positionMenu();
+        renderMenu();
+        document.addEventListener("pointerdown", onDocPointerDown, true);
+        document.addEventListener("keydown", onDocKeyDown, true);
+        window.addEventListener("resize", onWindowMove);
+        window.addEventListener("blur", onWindowMove);
+        // 每次打开菜单实时扫描文件夹：新拖进去的模板 JSON 不用重启就能出现
+        refreshPresetFolders().then(() => {
+            updateBadge();
+            if (menu) { positionMenu(); renderMenu(); }
+            try { show(); } catch (error) { /* 忽略 */ }
+        });
+    }
+
+    trigger.addEventListener("pointerdown", (event) => event.stopPropagation());
+    trigger.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        if (menu) closeMenu();
+        else openMenu();
     });
 
-    return { panel, select, show, markManual };
+    refreshPresetFolders().then(() => {
+        updateBadge();
+        try { show(); } catch (error) { /* 忽略 */ }
+    });
+
+    return { panel, select: trigger, show, markManual };
 }
 
 function installLoader(nodeType, nodeData) {
@@ -1556,7 +1790,7 @@ function profileOfLoaderNode(loader) {
     // 1) 优先看加载器保存的预设风格
     const saved = loader.properties?.imgPreset;
     if (saved && saved !== PRESET_MANUAL) {
-        const preset = LOADER_PRESETS.find((item) => presetLabel(item) === saved || item.label === saved);
+        const preset = findPreset(saved);
         if (preset && MODEL_PROFILES[preset.model]) return MODEL_PROFILES[preset.model];
     }
     // 2) 兜底：按主模型 / VAE 文件名匹配（旧工作流没存预设属性时）

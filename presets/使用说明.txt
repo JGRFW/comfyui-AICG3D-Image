@@ -1,0 +1,31 @@
+AICG3D-Image 预设模板文件夹使用说明
+=====================================
+
+下面 4 个文件夹分别对应 4 个模型：
+  Krea2        Krea2 模板（已内置 13 套）
+  Qwen2.1      Qwen 2.1 模板
+  Z-Image      Z-Image 模板
+  MOSS         MOSS 模板
+
+以后做好一个新模板，把模板 .json 文件直接拖进对应模型的文件夹里，
+在 ComfyUI 里打开「AICG3D-Image 加载器」的预设下拉，展开对应文件夹即可看到，
+不需要重启，也不需要改插件代码。
+
+模板 JSON 写法（可复制 Krea2 文件夹里的任意一个改）：
+{
+  "label": "模板名称（显示在下拉里）",
+  "model": "KREA2",
+  "loras": [
+    ["REALISM", 0.8],
+    ["Krea2\\loras\\你自己的LoRA.safetensors", 0.6]
+  ]
+}
+
+说明：
+- model 可填：KREA2（Krea2）、QWEN（Qwen 2.1）、ZIMAGE（Z-Image）、MOSS
+- loras 里每一项是 [LoRA, 强度]：
+  · 可以写插件内置别名（如 REALISM、PORTRAIT、MJFILTER、SOFTLIGHT、AFTER 等）
+  · 也可以直接写 LoRA 文件名或相对路径（带 .safetensors 即可）
+- 可选字段（不写就按当前节点设置）：resolution（如 "1MP"）、multiple（如 32）、
+  steps、cfg、sampler、scheduler
+- 一个 JSON 文件里也可以写多个模板，用 [ { ... }, { ... } ] 数组形式

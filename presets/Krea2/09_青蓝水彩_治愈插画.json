@@ -1,0 +1,18 @@
+{
+  "label": "09 青蓝水彩·治愈插画",
+  "model": "KREA2",
+  "loras": [
+    [
+      "COOLBLUE",
+      0.95
+    ],
+    [
+      "WARMPASTEL",
+      0.4
+    ],
+    [
+      "AFTER",
+      0.3
+    ]
+  ]
+}

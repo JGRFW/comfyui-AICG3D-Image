@@ -1,0 +1,26 @@
+{
+  "label": "02 风情万种·唯美氛围",
+  "model": "KREA2",
+  "loras": [
+    [
+      "PORTRAIT",
+      0.65
+    ],
+    [
+      "STYLE_FQ",
+      0.55
+    ],
+    [
+      "BODY",
+      0.4
+    ],
+    [
+      "SOFTLIGHT",
+      0.45
+    ],
+    [
+      "REFUSAL",
+      0.5
+    ]
+  ]
+}

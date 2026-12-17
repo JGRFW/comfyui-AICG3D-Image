@@ -1,0 +1,22 @@
+{
+  "label": "05 复古胶片·极光旧梦",
+  "model": "KREA2",
+  "loras": [
+    [
+      "AURORA",
+      1.15
+    ],
+    [
+      "AFTER",
+      0.35
+    ],
+    [
+      "SOFTLIGHT",
+      0.35
+    ],
+    [
+      "TEXTURE",
+      0.3
+    ]
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "label": "08 机器人机甲·科幻概念",
+  "model": "KREA2",
+  "loras": [
+    [
+      "PLASMOID",
+      0.5
+    ],
+    [
+      "GLOW",
+      0.5
+    ],
+    [
+      "MJFILTER",
+      0.55
+    ],
+    [
+      "TEXTURE",
+      0.5
+    ],
+    [
+      "SOFTLIGHT",
+      0.35
+    ]
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "label": "10 商业产品·静物大片",
+  "model": "KREA2",
+  "loras": [
+    [
+      "REALISM",
+      0.75
+    ],
+    [
+      "AFTER",
+      0.5
+    ],
+    [
+      "GLOW",
+      0.45
+    ],
+    [
+      "TEXTURE",
+      0.5
+    ],
+    [
+      "SOFTLIGHT",
+      0.4
+    ]
+  ]
+}

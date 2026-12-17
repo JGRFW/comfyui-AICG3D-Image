@@ -1,0 +1,22 @@
+{
+  "label": "13 MJ原生·天空之城",
+  "model": "KREA2",
+  "loras": [
+    [
+      "REBEL",
+      0.55
+    ],
+    [
+      "AFTER",
+      0.45
+    ],
+    [
+      "MJFILTER",
+      0.4
+    ],
+    [
+      "SOFTLIGHT",
+      0.4
+    ]
+  ]
+}

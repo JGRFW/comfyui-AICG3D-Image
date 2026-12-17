@@ -1,0 +1,26 @@
+{
+  "label": "01 人像写真·MJ电影感",
+  "model": "KREA2",
+  "loras": [
+    [
+      "REALISM",
+      0.8
+    ],
+    [
+      "PORTRAIT",
+      0.45
+    ],
+    [
+      "MJFILTER",
+      0.4
+    ],
+    [
+      "SOFTLIGHT",
+      0.4
+    ],
+    [
+      "AFTER",
+      0.35
+    ]
+  ]
+}

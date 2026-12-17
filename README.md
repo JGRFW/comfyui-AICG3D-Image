@@ -161,6 +161,12 @@ Krea2 蒸馏模型 CFG 固定 1.0，负面提示词留空即可（写了也不�
 
 ## 更新日志
 
+**3.4.0**
+
+- 预设有新增「Krea2 · 默认·Krea2 文生图」，顶部顺序改为：Krea2 默认 → Qwen 2.1 默认 → Z-Image 默认 → MOSS 默认。
+- 预设下拉改为可折叠文件夹：4 套默认文生图在顶部，下面 4 个模板文件夹（Krea2 / Qwen 2.1 / Z-Image / MOSS）默认折叠，点开才展开，避免列表过长。
+- 模板改为文件扫描：插件 `presets/` 下 4 个模型文件夹里的 `.json` 模板会自动扫描显示；把新模板 JSON 拖进对应文件夹，打开下拉即可看到，不用重启、不用改代码（Krea2 原有 13 套已拆成 13 个 JSON 放进 `presets/Krea2/`）。格式见 `presets/使用说明.txt`。
+
 **3.3.9**
 
 - MOSS 默认预设主模型改为 `MOSS\moss_image_sft_int8_convrot.safetensors`。

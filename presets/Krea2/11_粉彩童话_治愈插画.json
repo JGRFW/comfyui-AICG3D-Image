@@ -1,0 +1,18 @@
+{
+  "label": "11 粉彩童话·治愈插画",
+  "model": "KREA2",
+  "loras": [
+    [
+      "WARMPASTEL",
+      0.8
+    ],
+    [
+      "AFTER",
+      0.35
+    ],
+    [
+      "MJFILTER",
+      0.3
+    ]
+  ]
+}
