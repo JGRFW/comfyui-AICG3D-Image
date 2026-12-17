@@ -79,10 +79,10 @@ const MODEL_PROFILES = {
     MOSS: {
         name: "MOSS",
         hint: "推荐 25步 · CFG 2.5",
-        hintTitle: "MOSS 不挂 8 步加速 LoRA 时推荐：步数 25，CFG 2.5，采样器 er_sde，调度器 simple，分辨率 1MP（1024×1024，选 MOSS 预设时自动设置）。仅作提示，不会自动改采样器参数。",
+        hintTitle: "MOSS 不挂 8 步加速 LoRA 时推荐：步数 25，CFG 2.5，采样器 er_sde，调度器 simple，分辨率 1MP（1024×1024，选 MOSS 预设时自动设置），倍数 32（8 倍易花屏/畸形）。仅作提示，不会自动改采样器参数。",
         rec: { steps: "25步", cfg: "CFG 2.5", sampler: "er_sde", scheduler: "simple" },
         // MOSS 专用模板（选中 MOSS 预设时才自动套用到采样器节点）
-        template: { steps: 25, cfg: 2.5, sampler: "er_sde", scheduler: "simple" },
+        template: { steps: 25, cfg: 2.5, sampler: "er_sde", scheduler: "simple", multiple: 32 },
         widgets: {
             "主模型": "MOSS\\moss_image_base_int8_convrot.safetensors",
             "精度": "default",
@@ -349,6 +349,9 @@ function ensureStyle() {
 .k2-group{display:flex;align-items:center;gap:6px}
 .k2-group .k2-select{flex:1 1 0;min-width:0}
 .k2-group .k2-num{flex:0 0 72px;width:72px}
+.k2-tail .k2-label{min-width:0;white-space:nowrap}
+.k2-tail .k2-num{flex:0 0 52px;width:52px;text-align:center}
+.k2-tail .k2-select{flex:1 1 0;min-width:0}
 .k2-fold-head{display:flex;align-items:center;gap:6px;height:22px}
 .k2-fold-title{font-size:10px;letter-spacing:.14em;color:#7fd4ff;font-weight:700}
 .k2-fold-hint{font-size:10px;color:#777;flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -924,12 +927,19 @@ function applyMossTemplate(loaderNode, template) {
         set(sampler, "调度器", template.scheduler);
     }
     // MOSS 分辨率改回官方默认 1MP（1:1 即 1024×1024，1080p 档是 1440×1440 易出手指畸形）
+    // 倍数锁定 32（官方实测 8 倍会崩坏，32 倍正常）
     for (const promptNode of downstreamNodesByType(loaderNode, PROMPT_CLASS)) {
         const resWidget = widgetOf(promptNode, "分辨率");
-        if (!resWidget) continue;
-        const options = comboValues(resWidget);
-        if (!options.length || options.includes("1MP")) {
-            setWidgetValue(promptNode, "分辨率", "1MP");
+        if (resWidget) {
+            const options = comboValues(resWidget);
+            if (!options.length || options.includes("1MP")) {
+                setWidgetValue(promptNode, "分辨率", "1MP");
+                changed += 1;
+            }
+        }
+        const multWidget = widgetOf(promptNode, "倍数");
+        if (multWidget) {
+            setWidgetValue(promptNode, "倍数", template.multiple ?? 32);
             changed += 1;
         }
     }
@@ -1252,8 +1262,9 @@ function migrateLegacySlots(node) {
 
 /* ------------------- 提示词节点：整块面板（可控制高度） ------------------- */
 
-function calcSize(resolution, aspect, width, height) {
-    const align = (value) => Math.max(64, Math.round(value / 8) * 8);
+function calcSize(resolution, aspect, width, height, multiple = 32) {
+    const m = Math.max(8, Math.round(Number(multiple) || 32));
+    const align = (value) => Math.max(m, Math.floor(value / m + 0.5) * m);
     if (resolution === "自定义") return [align(width), align(height)];
     const pair = ASPECTS[aspect] || [1, 1];
     const area = RES_AREA[resolution] || 1024 * 1024;
@@ -1298,7 +1309,15 @@ function buildPromptPanel(node) {
     sizeRow.append(wLabel, wInput, hLabel, hInput);
     panel.append(sizeRow);
 
-    const tailRow = el("div", "k2-group");
+    const tailRow = el("div", "k2-group k2-tail");
+    const multLabel = el("span", "k2-label", "倍数");
+    const multInput = document.createElement("input");
+    multInput.className = "k2-num";
+    multInput.type = "number";
+    multInput.step = "4";
+    multInput.min = "8";
+    multInput.max = "128";
+    multInput.title = "宽高对齐倍数（默认 32；MOSS 官方实测 8 倍易崩坏，32 倍正常）";
     const batchLabel = el("span", "k2-label", "批次");
     const batchInput = document.createElement("input");
     batchInput.className = "k2-num";
@@ -1308,7 +1327,7 @@ function buildPromptPanel(node) {
     const rebLabel = el("span", "k2-label", "重平衡");
     const rebSelect = document.createElement("select");
     rebSelect.className = "k2-select";
-    tailRow.append(batchLabel, batchInput, rebLabel, rebSelect);
+    tailRow.append(multLabel, multInput, batchLabel, batchInput, rebLabel, rebSelect);
     panel.append(tailRow);
 
     const hint = el("div", "k2-hint", "");
@@ -1322,6 +1341,7 @@ function buildPromptPanel(node) {
     const hWidget = () => widgetOf(node, "高度");
     const batchWidget = () => widgetOf(node, "批次");
     const rebWidget = () => widgetOf(node, "条件重平衡");
+    const multWidget = () => widgetOf(node, "倍数");
 
     function refreshHint() {
         const custom = String(resWidget()?.value ?? "") === "自定义";
@@ -1330,6 +1350,7 @@ function buildPromptPanel(node) {
             String(ratioWidget()?.value ?? "1:1 方形"),
             Number(wWidget()?.value ?? 1024),
             Number(hWidget()?.value ?? 1024),
+            Number(multWidget()?.value ?? 32),
         );
         hint.textContent = custom
             ? `自定义输出 ${w} × ${h}`
@@ -1346,6 +1367,7 @@ function buildPromptPanel(node) {
         if (document.activeElement !== wInput) wInput.value = String(wWidget()?.value ?? 1024);
         if (document.activeElement !== hInput) hInput.value = String(hWidget()?.value ?? 1024);
         if (document.activeElement !== batchInput) batchInput.value = String(batchWidget()?.value ?? 1);
+        if (document.activeElement !== multInput) multInput.value = String(multWidget()?.value ?? 32);
         refreshHint();
     }
 
@@ -1354,7 +1376,7 @@ function buildPromptPanel(node) {
         return String(resWidget()?.value ?? "") === "自定义" ? 320 : 292;
     }
 
-    for (const target of [posArea, negArea, resSelect, ratioSelect, wInput, hInput, batchInput, rebSelect]) {
+    for (const target of [posArea, negArea, resSelect, ratioSelect, wInput, hInput, multInput, batchInput, rebSelect]) {
         target.addEventListener("pointerdown", (event) => event.stopPropagation());
     }
 
@@ -1384,6 +1406,13 @@ function buildPromptPanel(node) {
         refreshHint();
     });
     rebSelect.addEventListener("change", () => setWidgetValue(node, "条件重平衡", rebSelect.value));
+    multInput.addEventListener("change", () => {
+        const raw = Number(multInput.value);
+        const value = Number.isFinite(raw) ? Math.min(128, Math.max(8, Math.round(raw / 4) * 4)) : 32;
+        multInput.value = String(value);
+        setWidgetValue(node, "倍数", value);
+        refreshHint();
+    });
     for (const [input, name] of [[wInput, "宽度"], [hInput, "高度"], [batchInput, "批次"]]) {
         input.addEventListener("change", () => {
             const value = Number(input.value);
@@ -1404,12 +1433,12 @@ function installPrompt(nodeType, nodeData) {
     if (nodeType.prototype.__k2PromptInstalled) return;
     nodeType.prototype.__k2PromptInstalled = true;
 
-    const hiddenNames = ["正面提示词", "负面提示词", "分辨率", "宽高比", "宽度", "高度", "批次", "条件重平衡"];
+    const hiddenNames = ["正面提示词", "负面提示词", "分辨率", "宽高比", "宽度", "高度", "批次", "条件重平衡", "倍数"];
     autoHideWidgets(nodeType, hiddenNames);
 
     const setup = (node) => {
         if (!node || node.__k2PromptSetup || typeof node.addDOMWidget !== "function") return;
-        const missing = hiddenNames.filter((name) => !widgetOf(node, name));
+        const missing = hiddenNames.filter((name) => name !== "倍数" && !widgetOf(node, name));
         if (missing.length) {
             node.__k2PromptSetup = true;
             console.warn(`[AICG3D-Image] 提示词面板已跳过：缺少控件 ${missing.join("、")}`);

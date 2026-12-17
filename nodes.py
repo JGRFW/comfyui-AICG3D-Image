@@ -257,14 +257,21 @@ def _moss_enhance_prompt(clip, user_prompt: str) -> str:
         return ""
 
 
-def _calc_size(resolution: str, aspect: str, custom_w: int, custom_h: int):
-    """分辨率档位 + 宽高比 → 实际宽高；选「自定义」则直接用传入的宽高。"""
+def _align_multiple(v: float, multiple: int = 32) -> int:
+    """按「倍数」对齐（与官方 ResolutionSelector 同样的四舍五入到最近倍数）。"""
+    m = max(8, int(multiple or 32))
+    return max(m, int(math.floor(v / m + 0.5)) * m)
+
+
+def _calc_size(resolution: str, aspect: str, custom_w: int, custom_h: int, multiple: int = 32):
+    """分辨率档位 + 宽高比 → 实际宽高；选「自定义」则直接用传入的宽高。
+    宽高按「倍数」对齐（默认 32；MOSS 官方 8 倍会出崩坏图，32 倍正常）。"""
     if resolution == "自定义":
-        return _align8(custom_w), _align8(custom_h)
+        return _align_multiple(custom_w, multiple), _align_multiple(custom_h, multiple)
     a, b = _ASPECTS.get(aspect, (1, 1))
     area = float(_RES_AREA.get(resolution, 1024 * 1024))
-    w = _align8(math.sqrt(area * a / b))
-    h = _align8(math.sqrt(area * b / a))
+    w = _align_multiple(math.sqrt(area * a / b), multiple)
+    h = _align_multiple(math.sqrt(area * b / a), multiple)
     return w, h
 
 
@@ -362,6 +369,16 @@ class AICG3D_Image_Prompt:
                     LAYER_GAIN_MODES,
                     {"default": "均衡(推荐)", "tooltip": "对文本条件做 12 层分层调强，恢复细节与提示词服从度；「关闭」则直出原始编码"},
                 ),
+                "倍数": (
+                    "INT",
+                    {
+                        "default": 32,
+                        "min": 8,
+                        "max": 128,
+                        "step": 4,
+                        "tooltip": "输出宽高对齐到该倍数（像素）。默认 32；MOSS 官方实测 8 倍易花屏/畸形，建议保持 32。",
+                    },
+                ),
             }
         }
 
@@ -371,7 +388,7 @@ class AICG3D_Image_Prompt:
     CATEGORY = CATEGORY
     DESCRIPTION = "AICG3D-Image 提示词与尺寸：文本编码 + 分层调强 + 分辨率（480p~4K，可自定义宽高）+ 空潜空间，一条线输出渲染管线。"
 
-    def run(self, 模型包, 正面提示词, 负面提示词, 分辨率, 宽高比, 宽度, 高度, 批次, 条件重平衡):
+    def run(self, 模型包, 正面提示词, 负面提示词, 分辨率, 宽高比, 宽度, 高度, 批次, 条件重平衡, 倍数=32):
         clip = 模型包["clip"]
         model_family = 模型包.get("model_family", "")
 
@@ -399,19 +416,21 @@ class AICG3D_Image_Prompt:
         else:
             negative = CLIPTextEncode().encode(clip, "")[0]
 
-        # 分辨率换算 + 空潜空间
-        w, h = _calc_size(分辨率, 宽高比, 宽度, 高度)
+        # 分辨率换算 + 空潜空间（宽高按节点「倍数」对齐，默认 32）
+        align_m = max(8, int(倍数 or 32))
+        w, h = _calc_size(分辨率, 宽高比, 宽度, 高度, align_m)
         if 模型包.get("latent_kind") == "flux2":
-            # Flux2 / MOSS 潜空间按 16 像素对齐（h//16, w//16）
-            w = max(16, int(round(w / 16.0)) * 16)
-            h = max(16, int(round(h / 16.0)) * 16)
+            # Flux2 / MOSS 潜空间要求宽高能被 16 整除（h//16, w//16），对齐步长同时满足「倍数」与 16
+            flex_m = max(16, int(math.ceil(align_m / 16.0)) * 16)
+            w = max(flex_m, int(math.floor(w / flex_m + 0.5)) * flex_m)
+            h = max(flex_m, int(math.floor(h / flex_m + 0.5)) * flex_m)
             if model_family == "moss" and MOSS_TEMPLATE is not None:
                 # MOSS 官方默认 1MP（1024×1024）；1440×1440 等 2MP 档容易手部/骨骼畸形，统一封顶约 1.1MP
                 max_px = float(MOSS_TEMPLATE.get("max_pixels", 1100000))
                 if w * h > max_px:
                     scale = math.sqrt(max_px / float(w * h))
-                    w = max(16, int(round(w * scale / 16.0)) * 16)
-                    h = max(16, int(round(h * scale / 16.0)) * 16)
+                    w = max(flex_m, int(math.floor(w * scale / flex_m + 0.5)) * flex_m)
+                    h = max(flex_m, int(math.floor(h * scale / flex_m + 0.5)) * flex_m)
                     print(f"[AICG3D-Image] MOSS 专用模板：分辨率超出官方推荐总像素，已等比缩至 {w}×{h}")
             latent = _empty_flux2_latent(w, h, 批次)
         else:
