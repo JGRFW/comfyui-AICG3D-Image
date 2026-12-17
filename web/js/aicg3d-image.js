@@ -3,7 +3,8 @@
    版权所有 (C) 2026 JGRFW。Apache-2.0。
 
    1) AICG3D-Image 加载器：LoRA 区改成一个面板，每路一行
-      「序号 + LoRA 选择 + 强度数值 + 启用开关」，行数可自由增减（1~9 行）。
+      「序号 + LoRA 搜索选择框 + 强度数值 + 启用开关」，行数可自由增减（1~9 行）。
+      选择框支持打字搜索：点一下弹出全部 LoRA，输入关键字即时筛选，点选或回车即加载。
    2) AICG3D-Image 提示词与尺寸：整套控件画成面板
       正面提示词（大框）、负面提示词（两行）、分辨率 / 宽高比、
       宽度 / 高度（只在选「自定义」时出现）、批次、条件重平衡，
@@ -225,6 +226,23 @@ function ensureStyle() {
 .k2-select{flex:1 1 auto;min-width:0;height:24px;background:#1c1c1c;color:#e2e2e2;
   border:1px solid #383838;border-radius:6px;padding:0 4px;font-size:11px;outline:none}
 .k2-select:hover{border-color:#4a6f8a}
+.k2-combo{flex:1 1 auto;min-width:0;position:relative;display:flex;align-items:center}
+.k2-combo-input{flex:1 1 auto;width:100%;min-width:0;height:24px;box-sizing:border-box;background:#1c1c1c;
+  color:#e2e2e2;border:1px solid #383838;border-radius:6px;padding:0 20px 0 6px;font-size:11px;
+  outline:none;font-family:inherit;text-overflow:ellipsis}
+.k2-combo-input::placeholder{color:#666}
+.k2-combo-input:hover,.k2-combo-input:focus{border-color:#4a6f8a}
+.k2-combo-caret{position:absolute;right:6px;top:50%;transform:translateY(-50%);pointer-events:none;
+  color:#888;font-size:9px;line-height:1}
+.k2-combo-list{position:fixed;z-index:100000;background:#1b1b1b;border:1px solid #3d5a6c;border-radius:8px;
+  box-shadow:0 8px 24px rgba(0,0,0,.55);overflow-y:auto;padding:3px;box-sizing:border-box;
+  font-size:11px;line-height:1.5;color:#dcdcdc;font-family:inherit}
+.k2-combo-item{padding:4px 7px;border-radius:5px;cursor:pointer;white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis}
+.k2-combo-item:hover,.k2-combo-item.active{background:#264a5e;color:#fff}
+.k2-combo-item mark{background:transparent;color:#ffd479;font-weight:700}
+.k2-combo-empty{padding:6px 8px;color:#888}
+.k2-combo-meta{padding:4px 7px;color:#7f9aa8;font-size:10px;border-top:1px solid #2c2c2c}
 .k2-num{flex:0 0 58px;width:58px;height:24px;background:#1c1c1c;color:#ffd479;
   border:1px solid #383838;border-radius:6px;text-align:center;font-size:11px;outline:none;
   font-variant-numeric:tabular-nums;padding:0 2px}
@@ -235,7 +253,7 @@ function ensureStyle() {
   background:#8a8a8a;transition:left .12s,background .12s}
 .k2-switch.on{background:#24603c;border-color:#3c8f5c}
 .k2-switch.on .k2-knob{left:17px;background:#6ef2a4}
-.k2-row.is-off .k2-select,.k2-row.is-off .k2-num{opacity:.4}
+.k2-row.is-off .k2-select,.k2-row.is-off .k2-num,.k2-row.is-off .k2-combo-input{opacity:.4}
 .k2-row.is-off .k2-badge{background:#3a3a3a;color:#888}
 .k2-btn{height:20px;min-width:22px;padding:0 7px;border-radius:5px;cursor:pointer;
   background:#242424;color:#cfd8dc;border:1px solid #3a3a3a;font-size:11px;line-height:1}
@@ -269,6 +287,221 @@ function ensureStyle() {
     document.head.append(style);
 }
 
+/* ------------------- 加载器：可搜索的 LoRA 选择框 ------------------- */
+
+const COMBO_MAX_SHOW = 300;     // 结果列表最多渲染多少项
+const COMBO_MAX_HEIGHT = 260;   // 结果列表最大高度（px）
+
+/** 只取文件名部分用于输入框回显（目录不显示，完整路径放在悬浮提示里） */
+function shortLoraName(value) {
+    const text = String(value ?? "");
+    if (!text || text === "无") return "";
+    const parts = text.split(/[\\/]/).filter(Boolean);
+    return parts.length ? parts[parts.length - 1] : text;
+}
+
+function escapeRegExp(text) {
+    return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/**
+ * 可搜索的 LoRA 选择框：
+ * 点输入框 → 弹出全部 LoRA → 直接打字筛选（空格分词，全部命中才保留）→
+ * 点一下或回车即写入；Esc 收起恢复原值。
+ * 结果列表挂在 body 上（position:fixed），不会被节点面板裁掉。
+ */
+function createLoraCombo({ getCandidates, getValue, onPick }) {
+    const wrap = el("div", "k2-combo");
+    const input = document.createElement("input");
+    input.className = "k2-combo-input";
+    input.type = "text";
+    input.spellcheck = false;
+    input.autocomplete = "off";
+    input.placeholder = "点此搜索 LoRA，输入关键字…";
+    wrap.append(input, el("span", "k2-combo-caret", "▾"));
+
+    const list = el("div", "k2-combo-list");
+    list.style.display = "none";
+    document.body.append(list);
+
+    let open = false;
+    let shown = [];
+    let active = -1;
+    let truncated = 0;
+
+    function render() {
+        const tokens = input.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+        const all = (getCandidates?.() || []).map((value) => String(value));
+        let matched = tokens.length
+            ? all.filter((value) => {
+                const low = value.toLowerCase();
+                return tokens.every((token) => low.includes(token));
+            })
+            : all.slice();
+        truncated = Math.max(0, matched.length - COMBO_MAX_SHOW);
+        if (truncated) matched = matched.slice(0, COMBO_MAX_SHOW);
+        shown = matched;
+        active = shown.length ? 0 : -1;
+
+        list.innerHTML = "";
+        if (!shown.length) {
+            list.append(el("div", "k2-combo-empty", "没有匹配的 LoRA，换个关键字试试"));
+            return;
+        }
+        const matcher = tokens.length
+            ? new RegExp("(" + tokens.map(escapeRegExp).join("|") + ")", "ig")
+            : null;
+        const frag = document.createDocumentFragment();
+        shown.forEach((value, idx) => {
+            const item = el("div", "k2-combo-item");
+            item.title = value;
+            if (idx === active) item.classList.add("active");
+            if (matcher) {
+                matcher.lastIndex = 0;
+                for (const part of value.split(matcher)) {
+                    if (!part) continue;
+                    if (tokens.includes(part.toLowerCase())) {
+                        const mark = document.createElement("mark");
+                        mark.textContent = part;
+                        item.append(mark);
+                    } else {
+                        item.append(document.createTextNode(part));
+                    }
+                }
+            } else {
+                item.textContent = value;
+            }
+            item.addEventListener("pointerdown", (event) => event.preventDefault());
+            item.addEventListener("click", (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                choose(value);
+            });
+            item.addEventListener("mousemove", () => { if (active !== idx) setActive(idx, false); });
+            frag.append(item);
+        });
+        list.append(frag);
+        if (truncated) {
+            list.append(el("div", "k2-combo-meta", `仅显示前 ${COMBO_MAX_SHOW} 项，还有 ${truncated} 项，继续输入关键字缩小范围`));
+        }
+    }
+
+    function setActive(idx, scroll) {
+        if (!shown.length) return;
+        active = (idx + shown.length) % shown.length;
+        const items = list.querySelectorAll(".k2-combo-item");
+        items.forEach((node, i) => node.classList.toggle("active", i === active));
+        if (scroll && items[active]) items[active].scrollIntoView({ block: "nearest" });
+    }
+
+    function position() {
+        const rect = input.getBoundingClientRect();
+        const width = Math.max(rect.width, 260);
+        let left = rect.left;
+        if (left + width > window.innerWidth - 8) left = Math.max(8, window.innerWidth - width - 8);
+        list.style.left = `${left}px`;
+        list.style.width = `${width}px`;
+        const below = window.innerHeight - rect.bottom - 8;
+        const above = rect.top - 8;
+        if (below < 150 && above > below) {
+            const height = Math.min(COMBO_MAX_HEIGHT, Math.max(120, above));
+            list.style.maxHeight = `${height}px`;
+            list.style.top = `${Math.max(8, rect.top - height - 4)}px`;
+        } else {
+            list.style.maxHeight = `${Math.min(COMBO_MAX_HEIGHT, Math.max(120, below))}px`;
+            list.style.top = `${rect.bottom + 4}px`;
+        }
+    }
+
+    function refreshDisplay() {
+        const value = String(getValue?.() ?? "");
+        const short = shortLoraName(value);
+        input.value = short;
+        input.title = short ? value : "点击搜索 LoRA";
+    }
+
+    function openList(keepText = false) {
+        if (open) return;
+        open = true;
+        if (!keepText) input.value = "";
+        render();
+        list.style.display = "";
+        position();
+        document.addEventListener("pointerdown", onDocDown, true);
+        window.addEventListener("resize", close, true);
+        window.addEventListener("wheel", onWheel, true);
+    }
+
+    function close() {
+        if (!open) return;
+        open = false;
+        list.style.display = "none";
+        document.removeEventListener("pointerdown", onDocDown, true);
+        window.removeEventListener("resize", close, true);
+        window.removeEventListener("wheel", onWheel, true);
+        refreshDisplay();
+    }
+
+    function onDocDown(event) {
+        if (wrap.contains(event.target) || list.contains(event.target)) return;
+        close();
+    }
+
+    function onWheel(event) {
+        if (list.contains(event.target)) return;   // 列表内滚动正常滚列表
+        close();                                   // 画布缩放 / 别处滚轮 → 收起
+    }
+
+    function choose(value) {
+        close();
+        onPick?.(value);
+        refreshDisplay();
+        if (document.activeElement === input) input.blur();
+    }
+
+    input.addEventListener("pointerdown", (event) => event.stopPropagation());
+    input.addEventListener("focus", () => openList());
+    input.addEventListener("click", () => { if (!open) openList(); });
+    input.addEventListener("input", () => {
+        if (!open) openList(true);
+        render();
+        position();
+    });
+    input.addEventListener("keydown", (event) => {
+        event.stopPropagation();   // 别让画布快捷键抢走按键
+        if (event.key === "ArrowDown") {
+            event.preventDefault();
+            setActive(active + 1, true);
+        } else if (event.key === "ArrowUp") {
+            event.preventDefault();
+            setActive(active - 1, true);
+        } else if (event.key === "Enter") {
+            event.preventDefault();
+            const value = shown[active] ?? shown[0];
+            if (value != null) choose(value);
+        } else if (event.key === "Escape") {
+            event.preventDefault();
+            if (open) close();
+            else input.blur();
+        } else if (event.key === "Tab") {
+            close();
+        }
+    });
+    input.addEventListener("blur", () => {
+        // 点选项时 pointerdown 已阻止默认行为，不会提前失焦；这里兜底延迟收起
+        setTimeout(() => { if (open && document.activeElement !== input) close(); }, 120);
+    });
+
+    refreshDisplay();
+    return {
+        wrap,
+        input,
+        /** 外部值变化（预设、清空、载入工作流）后回显；打开状态不打扰正在输入的文字 */
+        setValue: () => { if (!open) refreshDisplay(); },
+        isOpen: () => open,
+    };
+}
+
 /* ------------------------- 加载器：LoRA 行（可增删） ------------------------- */
 
 function buildLoraPanel(node, onManual) {
@@ -278,7 +511,7 @@ function buildLoraPanel(node, onManual) {
     clearBtn.type = "button";
     head.append(
         el("span", "k2-head-title", "LORA"),
-        el("span", "k2-head-hint", "选择 + 强度 + 开关，开才生效"),
+        el("span", "k2-head-hint", "点选择框直接打字搜索"),
         clearBtn,
     );
     panel.append(head);
@@ -303,8 +536,21 @@ function buildLoraPanel(node, onManual) {
     for (let index = 1; index <= SLOT_COUNT; index += 1) {
         const row = el("div", "k2-row");
         const badge = el("span", "k2-badge", String(index));
-        const select = document.createElement("select");
-        select.className = "k2-select";
+        const combo = createLoraCombo({
+            getCandidates: () => comboValues(widgetOf(node, `LoRA_${index}`)),
+            getValue: () => String(widgetOf(node, `LoRA_${index}`)?.value ?? "无"),
+            onPick: (value) => {
+                setWidgetValue(node, `LoRA_${index}`, value);
+                const name = String(widgetOf(node, `LoRA_${index}`)?.value ?? "无");
+                // 选了具体 LoRA 但开关还是关的，直接帮用户打开，省一步
+                if (name !== "无" && name !== "" && !widgetOf(node, `LoRA_${index}_启用`)?.value) {
+                    setWidgetValue(node, `LoRA_${index}_启用`, true);
+                }
+                const target = rows.find((item) => item.index === index);
+                if (target) paint(target);
+                onManual?.();   // 手动改动 → 预设回到「手动调整」
+            },
+        });
         const num = document.createElement("input");
         num.className = "k2-num";
         num.type = "number";
@@ -316,9 +562,9 @@ function buildLoraPanel(node, onManual) {
         toggle.className = "k2-switch";
         toggle.type = "button";
         toggle.append(el("span", "k2-knob"));
-        row.append(badge, select, num, toggle);
+        row.append(badge, combo.wrap, num, toggle);
         rowsHost.append(row);
-        rows.push({ index, row, select, num, toggle });
+        rows.push({ index, row, combo, num, toggle });
     }
 
     const nameWidget = (index) => widgetOf(node, `LoRA_${index}`);
@@ -371,7 +617,7 @@ function buildLoraPanel(node, onManual) {
         for (const row of rows) {
             const widget = nameWidget(row.index);
             const nameValue = String(widget?.value ?? "无");
-            fillSelect(row.select, comboValues(widget), nameValue, "无");
+            row.combo.setValue();          // 回显当前 LoRA（打开搜索时不打扰输入）
             const strength = Number(strengthWidget(row.index)?.value ?? 1);
             row.num.value = String(Number.isFinite(strength) ? strength : 1);
             paint(row);
@@ -397,19 +643,9 @@ function buildLoraPanel(node, onManual) {
     }
 
     for (const row of rows) {
-        for (const target of [row.select, row.num, row.toggle]) {
+        for (const target of [row.num, row.toggle]) {
             target.addEventListener("pointerdown", (event) => event.stopPropagation());
         }
-        row.select.addEventListener("change", () => {
-            setWidgetValue(node, `LoRA_${row.index}`, row.select.value);
-            const name = String(nameWidget(row.index)?.value ?? "无");
-            // 选了具体 LoRA 但开关还是关的，直接帮用户打开，省一步
-            if (name !== "无" && name !== "" && !enableWidget(row.index)?.value) {
-                setWidgetValue(node, `LoRA_${row.index}_启用`, true);
-            }
-            paint(row);
-            onManual?.();   // 手动改动 → 预设回到「手动调整」
-        });
         row.num.addEventListener("change", () => {
             const value = Number(row.num.value);
             if (!Number.isFinite(value)) {
@@ -439,6 +675,7 @@ function buildLoraPanel(node, onManual) {
             setWidgetValue(node, `LoRA_${row.index}_启用`, false);
         }
         setVisible(DEFAULT_ROWS);
+        sync();
         onManual?.();
     });
 
