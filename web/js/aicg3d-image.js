@@ -65,7 +65,8 @@ const MODEL_PROFILES = {
     KREA2: {
         name: "Krea2",
         hint: "推荐 8–10步 · CFG 1.0",
-        hintTitle: "Krea2 是蒸馏模型，不挂加速 LoRA 也只需低步数：步数 8–10，CFG 1.0（负面提示词不生效）。仅作提示，不会自动改采样器参数。",
+        hintTitle: "Krea2 是蒸馏模型，不挂加速 LoRA 也只需低步数：步数 8–10，CFG 1.0（负面提示词不生效），采样器 euler，调度器 simple。仅作提示，不会自动改采样器参数。",
+        rec: { steps: "8–10步", cfg: "CFG 1.0", sampler: "euler", scheduler: "simple" },
         widgets: {
             "主模型": "Krea2\\Krea2-kreamania_v2_fp8.safetensors",
             "精度": "default",
@@ -78,6 +79,7 @@ const MODEL_PROFILES = {
         name: "MOSS",
         hint: "推荐 25步 · CFG 2.5",
         hintTitle: "MOSS 不挂 8 步加速 LoRA 时推荐：步数 25，CFG 2.5，采样器 er_sde，调度器 simple。仅作提示，不会自动改采样器参数。",
+        rec: { steps: "25步", cfg: "CFG 2.5", sampler: "er_sde", scheduler: "simple" },
         widgets: {
             "主模型": "MOSS\\moss_image_base_int8_convrot.safetensors",
             "精度": "default",
@@ -90,6 +92,7 @@ const MODEL_PROFILES = {
         name: "Qwen 2.1",
         hint: "推荐 25步 · CFG 1.0",
         hintTitle: "Qwen 2.1 不挂 8 步加速 LoRA 时推荐：步数 25，CFG 1.0，采样器 euler，调度器 simple。仅作提示，不会自动改采样器参数。",
+        rec: { steps: "25步", cfg: "CFG 1.0", sampler: "euler", scheduler: "simple" },
         widgets: {
             "主模型": "qwen\\qwen_image_2.1_int8_convrot.safetensors",
             "精度": "default",
@@ -102,6 +105,7 @@ const MODEL_PROFILES = {
         name: "Z-Image",
         hint: "推荐 8–9步 · CFG 1.0",
         hintTitle: "Z-Image Turbo 不挂加速 LoRA 时推荐：步数 8–9，CFG 1.0，采样器 res_multistep / euler，调度器 simple。仅作提示，不会自动改采样器参数。",
+        rec: { steps: "8–9步", cfg: "CFG 1.0", sampler: "res_multistep", scheduler: "simple" },
         widgets: {
             "主模型": "Z-Image\\z_image_turbo_bf16.safetensors",
             "精度": "default",
@@ -356,6 +360,15 @@ function ensureStyle() {
 .k2-preset .k2-count{font-size:10px;color:#777;flex:0 0 auto}
 .k2-preset .k2-count.k2-hint-on{font-size:10px;color:#ffd479;background:#332a12;border:1px solid #5a4a20;
   border-radius:8px;padding:2px 6px;line-height:1.25;white-space:nowrap;font-variant-numeric:tabular-nums}
+.k2-rec{display:flex;align-items:center;gap:6px;height:22px;padding:0 7px;box-sizing:border-box;flex:0 0 22px;
+  background:#221d10;border:1px solid #4d3f1b;border-radius:6px;overflow:hidden}
+.k2-rec-tag{flex:0 0 auto;font-size:9px;font-weight:700;letter-spacing:.08em;color:#ffd479;
+  background:#3d3113;border-radius:4px;padding:1px 4px;line-height:1.3;white-space:nowrap}
+.k2-rec-text{flex:1 1 auto;min-width:0;font-size:10px;color:#ffd479;font-variant-numeric:tabular-nums;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.k2-rec.is-empty{background:transparent;border-color:#2f2f2f}
+.k2-rec.is-empty .k2-rec-tag{display:none}
+.k2-rec.is-empty .k2-rec-text{color:#6f6f6f}
 `;
     document.head.append(style);
 }
@@ -802,6 +815,7 @@ function buildPresetPanel(node, built) {
         node.properties = node.properties || {};
         node.properties.imgPreset = PRESET_MANUAL;
         updateBadge(null);
+        refreshGraphSamplerHints(node.graph);
     }
 
     /** 手动改主模型 / 精度 / 文本编码器 / 编码器类型 / VAE，也回到「无（手动调整）」 */
@@ -896,6 +910,7 @@ function buildPresetPanel(node, built) {
             applying = false;
         }
         refreshLayout(node);
+        refreshGraphSamplerHints(node.graph);
     }
 
     select.addEventListener("pointerdown", (event) => event.stopPropagation());
@@ -904,6 +919,7 @@ function buildPresetPanel(node, built) {
             node.properties = node.properties || {};
             node.properties.imgPreset = PRESET_MANUAL;
             updateBadge(null);
+            refreshGraphSamplerHints(node.graph);
             return;
         }
         apply(select.value);
@@ -1309,7 +1325,97 @@ const ASSIST_ROW = 26;         // 展开后每行高度
 const ASSIST_GAP = 5;
 const ASSIST_EXPANDED = ASSIST_COLLAPSED + ASSIST_GAP + 3 * ASSIST_ROW + 2 * ASSIST_GAP;
 const ASSIST_EXTRA = ASSIST_EXPANDED - ASSIST_COLLAPSED;  // 展开比收起多占的高度
+const REC_H = 27;              // 顶部推荐参数提示条高度（22px 行 + 5px 间距）
 const NATIVE_ROW = 24;         // 原生控件每行高度（隐藏后把节点收紧）
+
+/* ---------------- 采样器：读取上游加载器的预设风格 → 显示推荐参数 ---------------- */
+
+function graphLinkById(graph, id) {
+    if (id == null || !graph) return null;
+    try {
+        if (typeof graph.getLink === "function") return graph.getLink(id);
+        if (graph.links instanceof Map) return graph.links.get(id);
+        if (Array.isArray(graph.links)) return graph.links.find((l) => l && l.id === id) || null;
+        return graph.links?.[id] || null;
+    } catch (error) {
+        return null;
+    }
+}
+
+function graphNodeById(graph, id) {
+    if (id == null || !graph) return null;
+    try {
+        if (typeof graph.getNodeById === "function") return graph.getNodeById(id);
+        return (graph.nodes || graph._nodes || []).find((n) => n && n.id === id) || null;
+    } catch (error) {
+        return null;
+    }
+}
+
+/** 判断某个节点是不是加载器，并解析出它当前所属的模型档案 */
+function profileOfLoaderNode(loader) {
+    if (!loader) return null;
+    // 1) 优先看加载器保存的预设风格
+    const saved = loader.properties?.imgPreset;
+    if (saved && saved !== PRESET_MANUAL) {
+        const preset = LOADER_PRESETS.find((item) => presetLabel(item) === saved || item.label === saved);
+        if (preset && MODEL_PROFILES[preset.model]) return MODEL_PROFILES[preset.model];
+    }
+    // 2) 兜底：按主模型 / VAE 文件名匹配（旧工作流没存预设属性时）
+    const unetW = widgetOf(loader, "主模型");
+    const vaeW = widgetOf(loader, "VAE");
+    if (!unetW && !vaeW) return null;
+    const base = (value) => String(value || "").split(/[\\/]/).pop().toLowerCase();
+    const unet = base(unetW?.value);
+    const vae = base(vaeW?.value);
+    for (const profile of Object.values(MODEL_PROFILES)) {
+        const w = profile.widgets || {};
+        const rawU = Array.isArray(w["主模型"]) ? w["主模型"] : [w["主模型"]];
+        const rawV = Array.isArray(w["VAE"]) ? w["VAE"] : [w["VAE"]];
+        if ((unet && rawU.some((u) => base(u) === unet)) || (vae && rawV.some((v) => base(v) === vae))) {
+            return profile;
+        }
+    }
+    return null;
+}
+
+/** 从采样器沿输入连线向上游逐级查找（采样器 ← 提示词与尺寸 ← 加载器），解析出模型档案 */
+function upstreamModelProfile(node) {
+    const seen = new Set();
+    const queue = [node];
+    while (queue.length) {
+        const cur = queue.shift();
+        if (!cur || seen.has(cur)) continue;
+        seen.add(cur);
+        for (const input of cur.inputs || []) {
+            const link = graphLinkById(cur.graph, input?.link);
+            if (!link) continue;
+            const from = graphNodeById(cur.graph, link.origin_id);
+            if (!from || seen.has(from)) continue;
+            const profile = profileOfLoaderNode(from);
+            if (profile) return profile;
+            queue.push(from);
+        }
+    }
+    return null;
+}
+
+function profileRecText(profile) {
+    const rec = profile?.rec;
+    if (!rec) return "";
+    return [rec.steps, rec.cfg, rec.sampler, rec.scheduler].filter(Boolean).join(" · ");
+}
+
+/** 通知图里所有采样器节点刷新推荐提示（加载器切换预设时调用） */
+function refreshGraphSamplerHints(graph) {
+    if (!graph) return;
+    const nodes = graph.nodes || graph._nodes || [];
+    for (const item of nodes) {
+        try {
+            if (typeof item?.__k2SamplerRefreshRec === "function") item.__k2SamplerRefreshRec();
+        } catch (error) { /* 忽略 */ }
+    }
+}
 
 function buildAssistPanel(node) {
     const panel = el("div", "k2-panel");
@@ -1324,6 +1430,32 @@ function buildAssistPanel(node) {
     toggle.append(el("span", "k2-knob"));
     head.append(title, hint, toggle);
     panel.append(head);
+
+    // 顶部推荐参数提示条（步数 / CFG / 采样器 / 调度器），随上游加载器的预设风格自动变化
+    const rec = el("div", "k2-rec is-empty");
+    const recTag = el("span", "k2-rec-tag", "推荐");
+    const recText = el("span", "k2-rec-text", "");
+    rec.append(recTag, recText);
+    panel.append(rec);
+
+    function refreshRec() {
+        const profile = upstreamModelProfile(node);
+        const text = profileRecText(profile);
+        if (text) {
+            rec.classList.remove("is-empty");
+            recTag.textContent = profile.name ? `推荐 · ${profile.name}` : "推荐";
+            recText.textContent = text;
+            const tip = profile.hintTitle || text;
+            rec.title = tip;
+            recText.title = tip;
+        } else {
+            rec.classList.add("is-empty");
+            recTag.textContent = "推荐";
+            recText.textContent = "按预设风格自动显示推荐参数";
+            rec.removeAttribute("title");
+            recText.removeAttribute("title");
+        }
+    }
 
     const body = el("div", "k2-fold-body");
 
@@ -1387,10 +1519,11 @@ function buildAssistPanel(node) {
         fillSelect(noiseSelect, comboValues(noiseW), String(noiseW?.value ?? ""), "");
         fillSelect(leftoverSelect, comboValues(leftoverW), String(leftoverW?.value ?? ""), "");
         paintFold();
+        refreshRec();
     }
 
     function panelHeight() {
-        return open ? ASSIST_EXPANDED : ASSIST_COLLAPSED;
+        return REC_H + (open ? ASSIST_EXPANDED : ASSIST_COLLAPSED);
     }
 
     function setOpen(next, adjustHeight = true) {
@@ -1435,7 +1568,7 @@ function buildAssistPanel(node) {
         target.addEventListener("pointerdown", (event) => event.stopPropagation());
     }
 
-    return { panel, sync, setOpen, panelHeight, isOpen: () => open };
+    return { panel, sync, setOpen, panelHeight, refreshRec, isOpen: () => open };
 }
 
 function installSampler(nodeType, nodeData) {
@@ -1500,7 +1633,14 @@ function installSampler(nodeType, nodeData) {
         node.__k2SamplerPanel = built.panel;
         node.__k2SamplerSync = built.sync;
         node.__k2SamplerSetOpen = built.setOpen;
+        node.__k2SamplerRefreshRec = built.refreshRec;
         built.sync();
+
+        // 定时轻量刷新推荐提示（应对连线变化 / 切换预设等）
+        if (node.__k2RecTimer) clearInterval(node.__k2RecTimer);
+        node.__k2RecTimer = setInterval(() => {
+            try { built.refreshRec(); } catch (error) { /* 忽略 */ }
+        }, 1200);
 
         // 收起后节点收紧：减去被隐藏的 5 个原生控件行高（只在载入旧工作流时执行一次）
         const tighten = () => {
@@ -1509,7 +1649,7 @@ function installSampler(nodeType, nodeData) {
             try {
                 const shrink = NATIVE_ROW * ASSIST_NAMES.length;
                 const width = node.size?.[0] || NODE_MIN_WIDTH;
-                const next = Math.max(120, (node.size?.[1] || 0) - shrink + ASSIST_COLLAPSED);
+                const next = Math.max(120, (node.size?.[1] || 0) - shrink + ASSIST_COLLAPSED + REC_H);
                 node.setSize?.([width, next]);
             } catch (error) { console.error("[AICG3D-Image]", error); }
         };
@@ -1548,6 +1688,14 @@ function installSampler(nodeType, nodeData) {
                 } catch (error) { console.error("[AICG3D-Image]", error); }
             }, delay);
         }
+    });
+    chain("onRemoved", (node) => {
+        try {
+            if (node?.__k2RecTimer) {
+                clearInterval(node.__k2RecTimer);
+                node.__k2RecTimer = null;
+            }
+        } catch (error) { /* 忽略 */ }
     });
 }
 

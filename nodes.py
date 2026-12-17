@@ -19,7 +19,6 @@ import folder_paths
 from nodes import (
     CLIPLoader,
     CLIPTextEncode,
-    ConditioningZeroOut,
     EmptyLatentImage,
     KSamplerAdvanced,
     LoraLoaderModelOnly,
@@ -286,7 +285,7 @@ class AICG3D_Image_Prompt:
                 ),
                 "负面提示词": (
                     "STRING",
-                    {"multiline": True, "default": "", "tooltip": "留空则自动置零（Krea2 蒸馏模型 CFG=1 不读负面）"},
+                    {"multiline": True, "default": "", "tooltip": "留空则自动按空提示词编码（Krea2 / Qwen 等 CFG=1 的模型不读负面）"},
                 ),
                 "分辨率": (RESOLUTION_MODES, {"default": "1080p", "tooltip": "出图档位；选「自定义」才会显示下面的宽度/高度"}),
                 "宽高比": (ASPECT_MODES, {"default": "1:1 方形", "tooltip": "按档位总面积自动换算实际宽高"}),
@@ -316,11 +315,12 @@ class AICG3D_Image_Prompt:
                 positive, LAYER_GAIN_PRESETS[条件重平衡], keep_level=True
             )
 
-        # 负面条件：有文字就编码，留空自动置零
+        # 负面条件：留空时按「空提示词」正常编码（不能用全零张量：MOSS/Flux2 的 CFG 会读负面条件，
+        # 全零条件属于分布外输入，会让出图出现满屏网格/菱形杂纹）
         if 负面提示词 is not None and 负面提示词.strip() != "":
             negative = CLIPTextEncode().encode(clip, 负面提示词)[0]
         else:
-            negative = ConditioningZeroOut().zero_out(positive)[0]
+            negative = CLIPTextEncode().encode(clip, "")[0]
 
         # 分辨率换算 + 空潜空间
         w, h = _calc_size(分辨率, 宽高比, 宽度, 高度)
