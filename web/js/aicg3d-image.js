@@ -80,10 +80,10 @@ const MODEL_PROFILES = {
     MOSS: {
         name: "MOSS",
         hint: "推荐 25步 · CFG 2.5",
-        hintTitle: "MOSS 不挂 8 步加速 LoRA 时推荐：步数 25，CFG 2.5，采样器 er_sde，调度器 simple，分辨率 1MP（1024×1024），倍数 32（8 倍易花屏/畸形）。点选 MOSS 默认预设会自动写入采样器与分辨率推荐值。",
+        hintTitle: "MOSS 不挂 8 步加速 LoRA 时推荐：步数 25，CFG 2.5，采样器 er_sde，调度器 simple，默认 1080p，倍数 32（8 倍易花屏/畸形）。点选 MOSS 默认预设会自动写入采样器与分辨率推荐值；1080p / 2K / 4K 按所选尺寸实际出图。",
         rec: { steps: "25步", cfg: "CFG 2.5", sampler: "er_sde", scheduler: "simple" },
         // MOSS 专用模板（选中 MOSS 预设时才自动套用到采样器与提示词节点）
-        template: { steps: 25, cfg: 2.5, sampler: "er_sde", scheduler: "simple", resolution: "1MP", multiple: 32 },
+        template: { steps: 25, cfg: 2.5, sampler: "er_sde", scheduler: "simple", resolution: "1080p", multiple: 32 },
         widgets: {
             "主模型": "MOSS\\moss_image_sft_int8_convrot.safetensors",
             "精度": "default",

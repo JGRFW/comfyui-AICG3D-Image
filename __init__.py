@@ -6,10 +6,11 @@ from .presets import register_routes
 register_routes()
 
 __all__ = ["NODE_CLASS_MAPPINGS", "NODE_DISPLAY_NAME_MAPPINGS", "WEB_DIRECTORY"]
-__version__ = "3.4.1"
+__version__ = "3.4.2"
 
 # 前端增强脚本（LoRA 横向一行面板、分辨率自定义宽高联动）
 WEB_DIRECTORY = "./web"
+
 
 
 

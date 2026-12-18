@@ -425,13 +425,13 @@ class AICG3D_Image_Prompt:
             w = max(flex_m, int(math.floor(w / flex_m + 0.5)) * flex_m)
             h = max(flex_m, int(math.floor(h / flex_m + 0.5)) * flex_m)
             if model_family == "moss" and MOSS_TEMPLATE is not None:
-                # MOSS 官方默认 1MP（1024×1024）；1440×1440 等 2MP 档容易手部/骨骼畸形，统一封顶约 1.1MP
-                max_px = float(MOSS_TEMPLATE.get("max_pixels", 1100000))
-                if w * h > max_px:
+                # max_pixels 为 0 表示不封顶：完全按节点所选分辨率出图（1080p / 2K / 4K 都按实际尺寸输出）
+                max_px = float(MOSS_TEMPLATE.get("max_pixels") or 0)
+                if max_px > 0 and w * h > max_px:
                     scale = math.sqrt(max_px / float(w * h))
                     w = max(flex_m, int(math.floor(w * scale / flex_m + 0.5)) * flex_m)
                     h = max(flex_m, int(math.floor(h * scale / flex_m + 0.5)) * flex_m)
-                    print(f"[AICG3D-Image] MOSS 专用模板：分辨率超出官方推荐总像素，已等比缩至 {w}×{h}")
+                    print(f"[AICG3D-Image] MOSS 专用模板：分辨率超出上限，已等比缩至 {w}×{h}")
             latent = _empty_flux2_latent(w, h, 批次)
         else:
             latent = EmptyLatentImage().generate(w, h, 批次)[0]
